@@ -22,7 +22,9 @@
 
 #include <utility/FFmpegShared.hpp>
 
+#include <QButtonGroup>
 #include <QPointer>
+#include <QRadioButton>
 
 #include <functional>
 
@@ -145,6 +147,15 @@ private:
 					 QPointer<QSpinBox>>;
 	std::vector<AudioSource_t> audioSources;
 	std::vector<OBSSignal> audioSourceSignals;
+	std::vector<QPointer<QCheckBox>> simpleOutRecTracks;
+	QPointer<QButtonGroup> advOutStreamSingleTracks;
+	std::vector<QPointer<QCheckBox>> advOutStreamMultiTracks;
+	std::vector<QPointer<QCheckBox>> advOutRecTracks;
+	QPointer<QButtonGroup> advOutFlvTracks;
+	std::vector<QPointer<QCheckBox>> advOutFFTracks;
+	std::vector<QPointer<QComboBox>> advOutputTracksBitrates;
+	std::vector<QPointer<QLabel>> advOutputTracksBitrateLabels;
+	std::vector<QPointer<QLineEdit>> advOutputTracksNames;
 	OBSSignal sourceCreated;
 	OBSSignal channelChanged;
 
@@ -159,7 +170,7 @@ private:
 
 	QPointer<QCheckBox> vodTrackCheckbox;
 	QPointer<QWidget> vodTrackContainer;
-	QPointer<QRadioButton> vodTrack[MAX_AUDIO_MIXES];
+	QPointer<QButtonGroup> vodTracks;
 
 	QIcon hotkeyConflictIcon;
 
@@ -208,6 +219,20 @@ private:
 		QObject::connect(widget, signal, this, slot);
 		widget->setProperty("changed", QVariant(false));
 	}
+
+	template<typename Container>
+	static void setMixersAssignmentsTabOrder(QWidget *before, const Container &items, QWidget *after)
+	{
+		QWidget *prev = before;
+		for (QWidget *item : items) {
+			QWidget::setTabOrder(prev, item);
+			prev = item;
+		}
+
+		QWidget::setTabOrder(prev, after);
+	}
+
+	static void bindRadioTabFocus(QButtonGroup *group);
 
 	bool QueryChanges();
 	bool QueryAllowedToClose();
