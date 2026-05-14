@@ -2998,3 +2998,18 @@ SegmentButton.last {
     border-top-right-radius: var(--border_radius);
     border-bottom-right-radius: var(--border_radius);
 }
+
+HealthCheckWidget idian--RowList {
+    border-radius: 0;
+    border-bottom-left-radius: var(--border_radius);
+    border-bottom-right-radius: var(--border_radius);
+}
+
+HealthCheckWidget idian--RowList idian--Row {
+    padding: var(--action_row_padding) var(--action_row_padding_x);
+}
+
+HealthCheckStatusLabel {
+    border-radius: var(--border_radius);
+    padding: var(--padding_large) var(--padding_xlarge);
+}
