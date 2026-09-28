@@ -29,6 +29,7 @@
 
 #include <qt-wrappers.hpp>
 
+#include <QCollator>
 #include <QList>
 #include <QMessageBox>
 
@@ -465,6 +466,27 @@ void OBSBasicSourceSelect::updateExistingSources(int limit)
 
 			     return false;
 		     });
+
+	// Don't sort the recent tab.
+	if (selectedTypeId.compare(kRecentTypeId) != 0) {
+		QCollator collator(QLocale::system());
+		collator.setNumericMode(true);
+
+		std::sort(matchingSources.begin(), matchingSources.end(),
+			  [collator](obs_weak_source_t *a, obs_weak_source_t *b) {
+				  OBSSource sourceA = OBSGetStrongRef(a);
+				  OBSSource sourceB = OBSGetStrongRef(b);
+
+				  if (!sourceA || !sourceB) {
+					  return false;
+				  }
+
+				  QString nameA = QString::fromUtf8(obs_source_get_name(sourceA));
+				  QString nameB = QString::fromUtf8(obs_source_get_name(sourceB));
+
+				  return collator.compare(nameA, nameB) < 0;
+			  });
+	}
 
 	QWidget *prevTabWidget = ui->sourceTypeList;
 
