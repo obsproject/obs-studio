@@ -74,7 +74,7 @@
          <number>0</number>
         </property>
         <property name="class" stdset="0">
-         <string>dialog-container dialog-frame</string>
+         <string>dialog-container dialog-frame dialog-column</string>
         </property>
         <layout class="QGridLayout" name="gridLayout_2">
          <property name="leftMargin">
@@ -430,7 +430,7 @@
          <number>0</number>
         </property>
         <property name="class" stdset="0">
-         <string>dialog-container dialog-frame</string>
+         <string>dialog-container dialog-frame dialog-column</string>
         </property>
         <layout class="QGridLayout" name="gridLayout_3">
          <property name="leftMargin">
@@ -684,7 +684,7 @@
          <number>0</number>
         </property>
         <property name="class" stdset="0">
-         <string>dialog-container dialog-frame</string>
+         <string>dialog-container dialog-frame dialog-column</string>
         </property>
         <layout class="QGridLayout" name="gridLayout">
          <property name="leftMargin">
@@ -881,7 +881,7 @@
             <string>Bottom</string>
            </property>
            <property name="alignment">
-            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+            <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
            </property>
           </widget>
          </item>
