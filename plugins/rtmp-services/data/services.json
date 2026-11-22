@@ -2747,6 +2747,28 @@
             "recommended": {
                 "max audio bitrate": 96
             }
+        },
+        {
+            "name": "Kick",
+            "more_info_link": "https://help.kick.com/en/articles/7066931-how-to-stream-on-kick-com",
+            "stream_key_link": "https://dashboard.kick.com/channel/stream",
+            "servers": [
+                {
+                    "name": "Primary KICK ingest server",
+                    "url": "rtmps://fa723fc1b171.global-contribute.live-video.net/"
+                }
+            ],
+            "supported video codecs": [
+                "h264"
+            ],
+            "recommended": {
+                "keyint": 2,
+                "profile": "main",
+                "max video bitrate": 8000,
+                "max audio bitrate": 320,
+                "max fps": 60,
+                "x264opts": "scenecut=0"
+            }
         }
     ]
 }
