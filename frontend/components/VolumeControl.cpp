@@ -51,7 +51,7 @@ VolumeControl::VolumeControl(obs_source_t *source, QWidget *parent, bool vertica
 	  contextMenu(nullptr),
 	  QFrame(parent)
 {
-	uuid = obs_source_get_uuid(source);
+	uuid = QT_UTF8(obs_source_get_uuid(source));
 
 	mainLayout = new QBoxLayout(QBoxLayout::LeftToRight, this);
 	mainLayout->setContentsMargins(0, 0, 0, 0);
@@ -714,7 +714,8 @@ void VolumeControl::setMuted(bool mute)
 
 	const char *name = obs_source_get_name(source);
 	OBSBasic::Get()->undo_s.add_action(text.arg(name), std::bind(undo_redo, std::placeholders::_1, prev),
-					   std::bind(undo_redo, std::placeholders::_1, mute), uuid, uuid);
+					   std::bind(undo_redo, std::placeholders::_1, mute), uuid.toStdString(),
+					   uuid.toStdString());
 }
 
 void VolumeControl::setMonitoring(bool enabled)
@@ -736,7 +737,8 @@ void VolumeControl::setMonitoring(bool enabled)
 
 	const char *name = obs_source_get_name(source);
 	OBSBasic::Get()->undo_s.add_action(text.arg(name), std::bind(undo_redo, std::placeholders::_1, prevMonitoring),
-					   std::bind(undo_redo, std::placeholders::_1, enabled), uuid, uuid);
+					   std::bind(undo_redo, std::placeholders::_1, enabled), uuid.toStdString(),
+					   uuid.toStdString());
 }
 
 void VolumeControl::onSourceActiveChanged(bool active)
@@ -843,7 +845,8 @@ void VolumeControl::sliderChanged(int vol)
 	const char *name = obs_source_get_name(source);
 	OBSBasic::Get()->undo_s.add_action(QTStr("Undo.Volume.Change").arg(name),
 					   std::bind(undo_redo, std::placeholders::_1, prev),
-					   std::bind(undo_redo, std::placeholders::_1, val), uuid, uuid, true);
+					   std::bind(undo_redo, std::placeholders::_1, val), uuid.toStdString(),
+					   uuid.toStdString(), true);
 }
 
 void VolumeControl::updateText()
