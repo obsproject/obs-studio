@@ -2747,6 +2747,28 @@
             "recommended": {
                 "max audio bitrate": 96
             }
+        },
+        {
+            "name": "Veyra Live",
+            "protocol": "RTMPS",
+            "more_info_link": "https://veyralive.live/live-gaming/",
+            "stream_key_link": "https://veyralive.live/live-gaming/",
+            "servers": [
+                {
+                    "name": "Primary",
+                    "url": "rtmps://veyralive.live:1936/live"
+                }
+            ],
+            "supported video codecs": [
+                "h264"
+            ],
+            "supported audio codecs": [
+                "aac"
+            ],
+            "recommended": {
+                "keyint": 2,
+                "max video bitrate": 2500
+            }
         }
     ]
 }
