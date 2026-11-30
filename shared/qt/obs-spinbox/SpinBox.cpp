@@ -106,6 +106,11 @@ void SpinBox::fixup(QString &input) const
 
 void SpinBox::mousePressEvent(QMouseEvent *event)
 {
+	if (event->button() != Qt::LeftButton) {
+		QSpinBox::mousePressEvent(event);
+		return;
+	}
+
 	QStyleOptionSpinBox opt;
 	initStyleOption(&opt);
 
