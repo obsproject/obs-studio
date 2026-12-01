@@ -64,13 +64,13 @@ static bool get_adapter_caps(uint32_t adapter_idx)
 {
 	AMF_RESULT res;
 
-	AMFContextPtr amf_context;
-	res = amf_factory->CreateContext(&amf_context);
-
 	std::unique_ptr<amf_gpu> amf_gpu_obj = std::unique_ptr<amf_gpu>(amf_gpu::create());
 	if (amf_gpu_obj == nullptr) {
 		throw "amf_gpu::create failed";
 	}
+
+	AMFContextPtr amf_context;
+	res = amf_factory->CreateContext(&amf_context);
 
 	res = amf_gpu_obj->init(amf_context, adapter_idx);
 	if (res == AMF_NOT_SUPPORTED) {
