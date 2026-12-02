@@ -2747,6 +2747,26 @@
             "recommended": {
                 "max audio bitrate": 96
             }
+        },
+        {
+            "name": "Rova",
+            "more_info_link": "https://rovasocial.com/obs",
+            "stream_key_link": "https://rovasocial.com/live/studio",
+            "servers": [
+                {
+                    "name": "Default",
+                    "url": "rtmps://live.cloudflare.com:443/live/"
+                }
+            ],
+            "protocol": "RTMPS",
+            "supported video codecs": [
+                "h264"
+            ],
+            "recommended": {
+                "keyint": 3,
+                "max video bitrate": 4500,
+                "max audio bitrate": 160
+            }
         }
     ]
 }
