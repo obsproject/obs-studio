@@ -466,6 +466,7 @@ bool OBSBasicProperties::nativeEvent(const QByteArray &, void *message, qintptr 
 void OBSBasicProperties::Init()
 {
 	show();
+	BringWindowToFront(this);
 }
 
 int OBSBasicProperties::CheckSettings()

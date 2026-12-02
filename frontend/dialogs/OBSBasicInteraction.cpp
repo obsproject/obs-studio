@@ -399,4 +399,5 @@ bool OBSBasicInteraction::HandleKeyEvent(QKeyEvent *event)
 void OBSBasicInteraction::Init()
 {
 	show();
+	BringWindowToFront(this);
 }

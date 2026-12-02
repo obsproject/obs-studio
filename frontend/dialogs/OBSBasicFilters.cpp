@@ -160,6 +160,7 @@ OBSBasicFilters::~OBSBasicFilters()
 void OBSBasicFilters::Init()
 {
 	show();
+	BringWindowToFront(this);
 }
 
 inline OBSSource OBSBasicFilters::GetFilter(int row, bool async)

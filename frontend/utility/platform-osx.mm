@@ -25,6 +25,14 @@
 #import <AppKit/AppKit.h>
 #import <dlfcn.h>
 
+#import <QApplication>
+#import <QCoreApplication>
+#import <QEvent>
+#import <QGuiApplication>
+#import <QMetaObject>
+#import <QScreen>
+#import <QWindow>
+
 using namespace std;
 
 bool isInBundle()
@@ -126,6 +134,122 @@ void SetAlwaysOnTop(QWidget *window, bool enable)
 
     window->setWindowFlags(flags);
     window->show();
+}
+
+static bool MacGeometryOnScreen(const QRect &rect)
+{
+    const auto screens = QGuiApplication::screens();
+    for (QScreen *screen : screens) {
+        if (screen && screen->availableGeometry().intersects(rect)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void BringWindowToFront(QWidget *window)
+{
+    if (!window) {
+        return;
+    }
+
+    const bool popup = (window->windowFlags() & Qt::WindowType_Mask) == Qt::Popup;
+
+    if (!MacGeometryOnScreen(window->frameGeometry())) {
+        QWidget *parent = window->parentWidget();
+        QScreen *screen = nullptr;
+        if (parent && parent->window() && parent->window()->windowHandle()) {
+            screen = parent->window()->windowHandle()->screen();
+        }
+        if (!screen && window->windowHandle()) {
+            screen = window->windowHandle()->screen();
+        }
+        if (!screen) {
+            screen = QGuiApplication::primaryScreen();
+        }
+        if (screen) {
+            const QRect area = screen->availableGeometry();
+            QRect frame = window->frameGeometry();
+            if (frame.width() <= 0 || frame.height() <= 0) {
+                frame.setSize(window->size().expandedTo(QSize(320, 240)));
+            }
+            frame.moveCenter(area.center());
+            window->move(frame.topLeft());
+        }
+    }
+
+    window->raise();
+    if (!popup) {
+        window->activateWindow();
+    }
+
+    window->winId();
+    NSView *view = (__bridge NSView *) reinterpret_cast<void *>(window->winId());
+    NSWindow *nsWindow = view.window;
+    if (!nsWindow) {
+        return;
+    }
+
+    if (popup && nsWindow.level < NSPopUpMenuWindowLevel) {
+        nsWindow.level = NSPopUpMenuWindowLevel;
+    }
+
+    [nsWindow orderFrontRegardless];
+}
+
+namespace {
+
+class MacOSWindowVisibilityFilter final : public QObject {
+public:
+    explicit MacOSWindowVisibilityFilter(QObject *parent = nullptr) : QObject(parent) {}
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (!event || event->type() != QEvent::Show) {
+            return false;
+        }
+
+        QWidget *widget = qobject_cast<QWidget *>(watched);
+        if (!widget || !widget->isWindow()) {
+            return false;
+        }
+
+        const Qt::WindowFlags type = widget->windowFlags() & Qt::WindowType_Mask;
+        const bool interesting = type == Qt::Popup || type == Qt::Dialog || type == Qt::Tool;
+        if (!interesting) {
+            return false;
+        }
+
+        QMetaObject::invokeMethod(
+            widget,
+            [widget]() {
+                if (widget && widget->isVisible()) {
+                    BringWindowToFront(widget);
+                }
+            },
+            Qt::QueuedConnection);
+        return false;
+    }
+};
+
+MacOSWindowVisibilityFilter *macVisibilityFilter = nullptr;
+
+} // namespace
+
+void InstallMacOSWindowVisibilityFix()
+{
+    if (macVisibilityFilter) {
+        return;
+    }
+
+    QApplication *app = qobject_cast<QApplication *>(QCoreApplication::instance());
+    if (!app) {
+        return;
+    }
+
+    macVisibilityFilter = new MacOSWindowVisibilityFilter(app);
+    app->installEventFilter(macVisibilityFilter);
 }
 
 bool SetDisplayAffinitySupported(void)

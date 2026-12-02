@@ -1129,6 +1129,10 @@ void OBSApp::AppInit()
 
 	QAccessible::installFactory(alignmentSelectorFactory);
 
+#ifdef __APPLE__
+	InstallMacOSWindowVisibilityFix();
+#endif
+
 	if (!MakeUserDirs()) {
 		throw "Failed to create required user directories";
 	}

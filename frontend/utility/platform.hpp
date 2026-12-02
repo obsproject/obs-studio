@@ -34,6 +34,9 @@ std::vector<std::string> GetPreferredLocales();
 bool IsAlwaysOnTop(QWidget *window);
 void SetAlwaysOnTop(QWidget *window, bool enable);
 
+/* Ensure a dialog/popup is on-screen and above its parent (esp. macOS). */
+void BringWindowToFront(QWidget *window);
+
 bool SetDisplayAffinitySupported(void);
 
 bool HighContrastEnabled();
@@ -99,6 +102,7 @@ void EnableOSXDockIcon(bool enable);
 bool isInBundle();
 void InstallNSApplicationSubclass();
 void InstallNSThreadLocks();
+void InstallMacOSWindowVisibilityFix();
 void disableColorSpaceConversion(QWidget *window);
 void SetMacOSDarkMode(bool dark);
 

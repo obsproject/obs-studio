@@ -187,6 +187,16 @@ void SetAlwaysOnTop(QWidget *window, bool enable)
 		     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 }
 
+void BringWindowToFront(QWidget *window)
+{
+	if (!window) {
+		return;
+	}
+
+	window->raise();
+	window->activateWindow();
+}
+
 void SetProcessPriority(const char *priority)
 {
 	if (!priority) {

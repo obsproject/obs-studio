@@ -274,6 +274,16 @@ void SetAlwaysOnTop(QWidget *window, bool enable)
 	window->show();
 }
 
+void BringWindowToFront(QWidget *window)
+{
+	if (!window) {
+		return;
+	}
+
+	window->raise();
+	window->activateWindow();
+}
+
 bool SetDisplayAffinitySupported(void)
 {
 	// Not implemented yet
