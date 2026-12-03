@@ -5813,7 +5813,7 @@ void OBSBasicSettings::UpdateMultitrackVideo()
 	// flexibility, so just disable everything while outputs are active.
 	auto toggle_available = !main->Active();
 
-	// FIXME: protocol is not updated properly for WHIP; what do?
+	// Multitrack video is only supported over RTMP(S)
 	auto available = protocol.startsWith("RTMP");
 
 	if (available && !IsCustomService()) {

@@ -244,13 +244,9 @@ void OBSBasicSettings::LoadStream1Settings()
 	QMetaObject::invokeMethod(this, &OBSBasicSettings::UpdateResFPSLimits, Qt::QueuedConnection);
 }
 
-#define SRT_PROTOCOL "srt"
-#define RIST_PROTOCOL "rist"
-
 bool OBSBasicSettings::AllowsMultiTrack(const char *protocol)
 {
-	return astrcmpi_n(protocol, SRT_PROTOCOL, strlen(SRT_PROTOCOL)) == 0 ||
-	       astrcmpi_n(protocol, RIST_PROTOCOL, strlen(RIST_PROTOCOL)) == 0;
+	return ProtocolAllowsMultiTrack(protocol);
 }
 
 void OBSBasicSettings::SwapMultiTrack(const char *protocol)
@@ -602,11 +598,7 @@ void OBSBasicSettings::on_service_currentIndexChanged(int idx)
 		}
 	}
 
-	if (!IsCustomService()) {
-		ui->advStreamTrackWidget->setCurrentWidget(ui->streamSingleTracks);
-	} else {
-		SwapMultiTrack(QT_TO_UTF8(protocol));
-	}
+	SwapMultiTrack(QT_TO_UTF8(protocol));
 
 	if (IsWHIP()) {
 		ui->whipSimulcastGroupBox->show();
@@ -686,6 +678,10 @@ void OBSBasicSettings::ServiceChanged(bool resetFields)
 
 QString OBSBasicSettings::FindProtocol()
 {
+	if (IsWHIP()) {
+		return QString("WHIP");
+	}
+
 	if (IsCustomService()) {
 		if (ui->customServer->text().isEmpty()) {
 			return QString("RTMP");
