@@ -13,11 +13,20 @@ if(ENABLE_WHATSNEW AND TARGET OBS::browser-panels)
       add_subdirectory("${CMAKE_SOURCE_DIR}/deps/blake2" "${CMAKE_BINARY_DIR}/deps/blake2")
     endif()
 
-    target_link_libraries(obs-studio PRIVATE MbedTLS::mbedtls nlohmann_json::nlohmann_json OBS::blake2)
+    if(NOT TARGET OBS::mldsa-native)
+      add_subdirectory("${CMAKE_SOURCE_DIR}/deps/mldsa-native" "${CMAKE_BINARY_DIR}/deps/mldsa-native")
+    endif()
+
+    target_link_libraries(
+      obs-studio
+      PRIVATE MbedTLS::mbedtls nlohmann_json::nlohmann_json OBS::blake2 OBS::mldsa-native
+    )
 
     target_sources(
       obs-studio
       PRIVATE
+        utility/FetchAndVerify.cpp
+        utility/FetchAndVerify.hpp
         utility/WhatsNewBrowserInitThread.cpp
         utility/WhatsNewBrowserInitThread.hpp
         utility/WhatsNewInfoThread.cpp
