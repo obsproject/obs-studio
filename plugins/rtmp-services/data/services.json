@@ -2747,6 +2747,24 @@
             "recommended": {
                 "max audio bitrate": 96
             }
+        },
+        {
+    "name": "PVPİZLE",
+    "servers": [
+        {
+            "name": "Default",
+            "url": "rtmp://live.pvpizle.com:1935/live"
         }
+    ],
+    "supported video codecs": [
+        "h264"
+    ],
+    "recommended": {
+        "keyint": 2,
+        "max video bitrate": 8000,
+        "max audio bitrate": 192,
+        "max fps": 60
+    }
+}
     ]
 }
