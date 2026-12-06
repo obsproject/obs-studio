@@ -1236,11 +1236,16 @@ static bool rate_control_modified(obs_properties_t *ppts, obs_property_t *p, obs
 	const char *rc = obs_data_get_string(settings, "rate_control");
 	bool cqp = astrcmpi(rc, "CQP") == 0;
 	bool qvbr = astrcmpi(rc, "QVBR") == 0;
+	bool hq = astrstri(rc, "HQ");
+
+	obs_data_set_bool(settings, "pre_analysis", qvbr || hq);
 
 	p = obs_properties_get(ppts, "bitrate");
 	obs_property_set_visible(p, !cqp && !qvbr);
 	p = obs_properties_get(ppts, "cqp");
 	obs_property_set_visible(p, cqp || qvbr);
+	p = obs_properties_get(ppts, "pre_analysis");
+	obs_property_set_enabled(p, !qvbr && !hq);
 	return true;
 }
 
