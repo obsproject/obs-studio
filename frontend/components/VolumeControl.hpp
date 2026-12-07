@@ -67,7 +67,7 @@ public:
 
 private:
 	OBSWeakSource weakSource_;
-	const char *uuid;
+	QString uuid;
 	std::vector<OBSSignal> obsSignals;
 	bool obsMonitoring;
 	bool obsMuted;
