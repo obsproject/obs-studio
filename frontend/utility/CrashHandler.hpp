@@ -73,6 +73,7 @@ private:
 	void checkCrashState();
 	void setupSentinel();
 	std::filesystem::path findLastCrashLog() const;
+	bool crashLogsMatch(std::filesystem::path lhs, std::filesystem::path rhs) const;
 
 	CrashLogUpdateResult updateLocalCrashLogState();
 	void updateCrashLogFromConfig();
