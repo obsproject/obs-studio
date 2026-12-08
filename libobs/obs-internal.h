@@ -463,7 +463,7 @@ struct obs_core_audio {
 	pthread_mutex_t task_mutex;
 	struct deque tasks;
 
-	struct obs_source *monitoring_duplicating_source;
+	obs_weak_source_t *monitoring_duplicating_source;
 	struct monitoring_mix_data *monitoring_mix;
 };
 
