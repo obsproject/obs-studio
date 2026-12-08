@@ -81,7 +81,13 @@ void OBSBasic::SystemTrayInit()
 	connect(sysTrayRecord, &QAction::triggered, this, &OBSBasic::RecordActionTriggered);
 	connect(sysTrayReplayBuffer.data(), &QAction::triggered, this, &OBSBasic::ReplayBufferActionTriggered);
 	connect(sysTrayVirtualCam.data(), &QAction::triggered, this, &OBSBasic::VirtualCamActionTriggered);
-	connect(exit, &QAction::triggered, this, &OBSBasic::close);
+	connect(exit, &QAction::triggered, this, [this]() {
+		/* Mark as an explicit quit request so closeEvent does not redirect
+		 * it to tray hiding; otherwise the app can get stuck or crash
+		 * during shutdown when close is being intercepted unexpectedly. */
+		forceQuit_ = true;
+		close();
+	});
 }
 
 void OBSBasic::IconActivated(QSystemTrayIcon::ActivationReason reason)
@@ -111,18 +117,23 @@ void OBSBasic::SystemTray(bool firstStarted)
 	if (!QSystemTrayIcon::isSystemTrayAvailable()) {
 		return;
 	}
-	if (!trayIcon && !firstStarted) {
-		return;
-	}
 
 	bool sysTrayWhenStarted = config_get_bool(App()->GetUserConfig(), "BasicWindow", "SysTrayWhenStarted");
 	bool sysTrayEnabled = config_get_bool(App()->GetUserConfig(), "BasicWindow", "SysTrayEnabled");
+	bool sysTrayCloseToTray = config_get_bool(App()->GetUserConfig(), "BasicWindow", "SysTrayCloseToTray");
 
-	if (firstStarted) {
+	/* Initialize the tray icon on first start, or lazily when a tray feature
+	 * is enabled later (the icon may not exist if tray was unavailable before). */
+	if (!trayIcon && (firstStarted || sysTrayEnabled || sysTrayCloseToTray)) {
 		SystemTrayInit();
 	}
 
-	if (!sysTrayEnabled) {
+	if (!trayIcon)
+		return;
+
+	/* Keep the tray icon visible when "close to tray" is enabled, otherwise
+	 * the close action cannot hide the window into a tray icon. */
+	if (!sysTrayEnabled && !sysTrayCloseToTray) {
 		trayIcon->hide();
 	} else {
 		trayIcon->show();
@@ -145,6 +156,11 @@ void OBSBasic::SystemTray(bool firstStarted)
 bool OBSBasic::sysTrayMinimizeToTray()
 {
 	return config_get_bool(App()->GetUserConfig(), "BasicWindow", "SysTrayMinimizeToTray");
+}
+
+bool OBSBasic::sysTrayCloseToTray()
+{
+	return config_get_bool(App()->GetUserConfig(), "BasicWindow", "SysTrayCloseToTray");
 }
 
 void OBSBasic::updateSysTrayProjectorMenu()

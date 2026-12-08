@@ -383,6 +383,17 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	ui->actionE_xit->setShortcut(Qt::CTRL | Qt::Key_Q);
 #endif
 
+#ifndef __APPLE__
+	/* File > Exit should always quit, even when "close to tray" is enabled.
+	 * The UI wires this action to close(); replace that with an explicit
+	 * quit path so closeEvent does not redirect it to tray hiding. */
+	disconnect(ui->actionE_xit, &QAction::triggered, nullptr, nullptr);
+	connect(ui->actionE_xit, &QAction::triggered, this, [this]() {
+		forceQuit_ = true;
+		close();
+	});
+#endif
+
 #ifndef ENABLE_IDIAN_PLAYGROUND
 	ui->idianPlayground->setVisible(false);
 #endif
@@ -1575,6 +1586,28 @@ void OBSBasic::closeEvent(QCloseEvent *event)
 	if (isVisible()) {
 		config_set_string(App()->GetUserConfig(), "BasicWindow", "geometry",
 				  saveGeometry().toBase64().constData());
+	}
+
+	/* Hide to tray instead of quitting when the option is enabled.
+	 * This prevents destroying the running session on a normal window close
+	 * and avoids crash/teardown issues from an unintended exit path.
+	 * We ignore the event before hiding because SetShowing() hides the window
+	 * asynchronously (via QTimer), so isVisible() would still be true here.
+	 * Requires the tray to be available; we also ensure the tray icon is shown
+	 * because the master "tray enabled" toggle may be off while this option is on. */
+	{
+		const bool closeToTray = sysTrayCloseToTray();
+		if (!forceQuit_ && closeToTray && trayIcon && QSystemTrayIcon::isSystemTrayAvailable()) {
+			EnumDialogs();
+			if (modalDialogs.isEmpty() && visMsgBoxes.isEmpty()) {
+				if (!trayIcon->isVisible())
+					trayIcon->show();
+				SetShowing(false);
+				event->ignore();
+				return;
+			}
+			/* If hiding was blocked by modal dialogs, fall through to normal close flow. */
+		}
 	}
 
 	if (!isReadyToClose()) {

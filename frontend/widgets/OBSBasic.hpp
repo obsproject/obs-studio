@@ -248,6 +248,11 @@ private:
 	bool loaded = false;
 	bool isClosing_ = false;
 	bool isClosePromptOpen_ = false;
+	/* Set when the user explicitly requests exit (e.g. tray Exit action) so
+	 * "close to tray" does not intercept a real quit request. This also
+	 * prevents shutdown paths from being swallowed, which could leave the
+	 * app in a half-closed state or trigger crashes during teardown. */
+	bool forceQuit_ = false;
 	bool handledShutdown = false;
 
 	// TODO: Remove, orphaned variable
@@ -1479,6 +1484,7 @@ private:
 	QPointer<QMenu> trayMenu;
 
 	bool sysTrayMinimizeToTray();
+	bool sysTrayCloseToTray();
 	void updateSysTrayProjectorMenu();
 
 private slots:
