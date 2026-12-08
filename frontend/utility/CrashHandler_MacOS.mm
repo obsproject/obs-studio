@@ -43,6 +43,11 @@ namespace OBS {
         return PlatformType::macOS;
     }
 
+    bool CrashHandler::crashLogsMatch(const std::filesystem::path &lhs, const std::filesystem::path &rhs) const
+    {
+        return lhs.filename() == rhs.filename();
+    }
+
     std::filesystem::path CrashHandler::findLastCrashLog() const
     {
         std::filesystem::path crashLogDirectoryPath;

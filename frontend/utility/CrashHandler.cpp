@@ -161,7 +161,7 @@ CrashLogUpdateResult CrashHandler::updateLocalCrashLogState()
 		return CrashLogUpdateResult::NotAvailable;
 	}
 
-	if (lastLocalCrashLogFile != lastCrashLogFile_) {
+	if (crashLogsMatch(lastLocalCrashLogFile, lastCrashLogFile_)) {
 		lastCrashLogFile_ = std::move(lastLocalCrashLogFile);
 		lastCrashLogFileName_ = lastCrashLogFile_.filename().u8string();
 		lastCrashLogURL_.clear();

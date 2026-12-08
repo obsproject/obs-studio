@@ -31,6 +31,11 @@ PlatformType CrashHandler::getPlatformType() const
 	return PlatformType::Windows;
 }
 
+bool CrashHandler::crashLogsMatch(const std::filesystem::path &lhs, const std::filesystem::path &rhs) const
+{
+	return lhs == rhs;
+}
+
 std::filesystem::path CrashHandler::findLastCrashLog() const
 {
 	std::filesystem::path lastCrashLogFile;
