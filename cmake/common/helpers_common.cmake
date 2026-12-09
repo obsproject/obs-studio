@@ -508,6 +508,8 @@ function(add_core_module target)
 
   if(found_platform AND found_architecture)
     add_subdirectory(${target})
+  else()
+    return()
   endif()
 
   if(TARGET ${target})
@@ -533,7 +535,12 @@ function(set_obs_core_modules)
   string(REPLACE ";" "\",\n\t\"" core_modules_array_content "${OBS_MODULES_ENABLED}")
 
   set(OBS_CORE_MODULE_COUNT "${core_modules_count}")
-  set(OBS_CORE_MODULE_LIST "\t\"${core_modules_array_content}\"")
+
+  if(core_modules_count GREATER 0)
+    set(OBS_CORE_MODULE_LIST "\t\"${core_modules_array_content}\"")
+  else()
+    set(OBS_CORE_MODULE_LIST "\tNULL")
+  endif()
 
   configure_file(
     "${libobs_source_directory}/obs-core-modules.c.in"

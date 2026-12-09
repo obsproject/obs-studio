@@ -7,8 +7,15 @@ endif()
 option(ENABLE_CORE_MODULES "Enable building OBS Core Modules" ON)
 set_property(GLOBAL PROPERTY ENABLE_PLUGINS ${ENABLE_CORE_MODULES})
 
+# FIXME: Remove with OBS 34.0.0
+if(DEFINED ENABLE_PLUGINS)
+  message(DEPRECATION "The ENABLE_PLUGINS cache variable is deprecated, use 'ENABLE_CORE_MODULES' instead")
+  set(ENABLE_CORE_MODULES ${ENABLE_PLUGINS})
+endif()
+
 if(NOT ENABLE_CORE_MODULES)
   set_property(GLOBAL APPEND PROPERTY OBS_FEATURES_DISABLED "Core Modules")
+  set_obs_core_modules()
   return()
 endif()
 
@@ -42,6 +49,7 @@ add_core_module(
     WITH_MESSAGE
 )
 add_core_module(aja-output-ui PLATFORMS WINDOWS MACOS LINUX WITH_MESSAGE)
+add_core_module(asio-output-ui PLATFORMS WINDOWS WITH_MESSAGE)
 add_core_module(coreaudio-encoder PLATFORMS WINDOWS MACOS)
 add_core_module(
     decklink
@@ -96,6 +104,8 @@ add_core_module(
     PLATFORMS WINDOWS MACOS LINUX
     WITH_MESSAGE
 )
+add_core_module(obs-vst3 PLATFORMS WINDOWS LINUX ARCHITECTURES x64 x86_64)
+add_core_module(obs-vst3 PLATFORMS MACOS)
 add_core_module(obs-webrtc)
 
 check_obs_websocket()
@@ -106,6 +116,7 @@ add_core_module(rtmp-services)
 add_core_module(sndio PLATFORMS LINUX FREEBSD OPENBSD)
 add_core_module(text-freetype2)
 add_core_module(vlc-video WITH_MESSAGE)
+add_core_module(win-asio PLATFORMS WINDOWS)
 add_core_module(win-capture PLATFORMS WINDOWS)
 add_core_module(win-dshow PLATFORMS WINDOWS)
 add_core_module(win-wasapi PLATFORMS WINDOWS)
