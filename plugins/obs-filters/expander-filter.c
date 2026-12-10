@@ -462,7 +462,7 @@ static obs_properties_t *expander_properties(void *data)
 		obs_property_list_add_string(detect, TEXT_PEAK, "peak");
 	} else {
 		p = obs_properties_add_int_slider(props, S_KNEE, TEXT_KNEE, 0, 20, 1);
-		obs_property_float_set_suffix(p, " dB");
+		obs_property_int_set_suffix(p, " dB");
 	}
 	return props;
 }
