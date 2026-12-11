@@ -122,6 +122,8 @@ void OBSBasicSettings::LoadStream1Settings()
 		ui->service->setCurrentIndex(0);
 		lastServiceIdx = 0;
 		lastCustomServer = ui->customServer->text();
+		ui->multitrackVideoConfigurationUrl->setText(
+			QT_UTF8(obs_data_get_string(settings, "multitrack_video_configuration_url")));
 
 		bool use_auth = obs_data_get_bool(settings, "use_auth");
 		const char *username = obs_data_get_string(settings, "username");
@@ -321,6 +323,13 @@ void OBSBasicSettings::SaveStream1Settings()
 		obs_data_set_string(settings, "bearer_token", QT_TO_UTF8(ui->key->text()));
 	} else {
 		obs_data_set_string(settings, "key", QT_TO_UTF8(ui->key->text()));
+	}
+
+	if (customServer) {
+		auto config_url = ui->multitrackVideoConfigurationUrl->text().trimmed();
+		if (!config_url.isEmpty()) {
+			obs_data_set_string(settings, "multitrack_video_configuration_url", QT_TO_UTF8(config_url));
+		}
 	}
 
 	OBSServiceAutoRelease newService = obs_service_create(service_id, "default_service", settings, hotkeyData);

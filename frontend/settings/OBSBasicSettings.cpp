@@ -417,6 +417,7 @@ OBSBasicSettings::OBSBasicSettings(QWidget *parent)
 	HookWidget(ui->multitrackVideoMaximumVideoTracks,     SCROLL_CHANGED, STREAM1_CHANGED);
 	HookWidget(ui->multitrackVideoStreamDumpEnable,            CHECK_CHANGED,  STREAM1_CHANGED);
 	HookWidget(ui->multitrackVideoConfigOverrideEnable,        CHECK_CHANGED,  STREAM1_CHANGED);
+	HookWidget(ui->multitrackVideoConfigurationUrl,            EDIT_CHANGED,   STREAM1_CHANGED);
 	HookWidget(ui->multitrackVideoConfigOverride,              TEXT_CHANGED,   STREAM1_CHANGED);
 	HookWidget(ui->multitrackVideoAdditionalCanvas,            COMBO_CHANGED,   STREAM1_CHANGED);
 	HookWidget(ui->outputMode,           COMBO_CHANGED,  OUTPUTS_CHANGED);
@@ -5859,6 +5860,14 @@ void OBSBasicSettings::UpdateMultitrackVideo()
 							   ui->multitrackVideoConfigOverrideEnable->isChecked());
 	ui->multitrackVideoConfigOverride->setEnabled(toggle_available && ui->enableMultitrackVideo->isChecked() &&
 						      ui->multitrackVideoConfigOverrideEnable->isChecked());
+
+	const bool show_config_url = available && IsCustomService() && ui->enableMultitrackVideo->isChecked();
+	const bool edit_config_url = show_config_url && toggle_available &&
+				     !ui->multitrackVideoConfigOverrideEnable->isChecked();
+	ui->multitrackVideoConfigurationUrlLabel->setVisible(show_config_url);
+	ui->multitrackVideoConfigurationUrl->setVisible(show_config_url);
+	ui->multitrackVideoConfigurationUrlLabel->setEnabled(edit_config_url);
+	ui->multitrackVideoConfigurationUrl->setEnabled(edit_config_url);
 
 	auto update_simple_output_settings = [&](bool mtv_enabled) {
 		auto recording_uses_stream_encoder = ui->simpleOutRecQuality->currentData().toString() == "Stream";
