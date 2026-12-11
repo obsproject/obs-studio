@@ -97,6 +97,12 @@ static const char *flac_getname(void *unused)
 	return obs_module_text("FFmpegFLAC");
 }
 
+static const char *flac24_getname(void *unused)
+{
+	UNUSED_PARAMETER(unused);
+	return obs_module_text("FFmpegFLAC24Bit");
+}
+
 static void enc_destroy(void *data)
 {
 	struct enc_encoder *enc = data;
@@ -339,6 +345,21 @@ static void *flac_create(obs_data_t *settings, obs_encoder_t *encoder)
 	return enc_create(settings, encoder, "flac", NULL, AV_SAMPLE_FMT_S16);
 }
 
+static void *flac24_create(obs_data_t *settings, obs_encoder_t *encoder)
+{
+	/* Separate 24-bit FLAC encoder, alongside the original 16-bit one
+	 * above, mirroring how pcm_create()/pcm24_create()/pcm32_create()
+	 * each have their own bit-depth-specific _create() + encoder_info.
+	 *
+	 * FFmpeg's native flac encoder only supports interleaved s16 or s32
+	 * sample formats (see avcodec_get_supported_config() for "flac").
+	 * Feeding it s32 makes it encode at 24-bit precision (it clamps
+	 * bits_per_raw_sample to 24 for s32 input, confirmed via ffprobe/
+	 * metaflac: "bits_per_raw_sample=24" either way), the same approach
+	 * already used by alac_create() above for 24-bit ALAC. */
+	return enc_create(settings, encoder, "flac", NULL, AV_SAMPLE_FMT_S32);
+}
+
 static bool do_encode(struct enc_encoder *enc, struct encoder_packet *packet, bool *received_packet)
 {
 	AVRational time_base = {1, enc->context->sample_rate};
@@ -555,6 +576,21 @@ struct obs_encoder_info flac_encoder_info = {
 	.codec = "flac",
 	.get_name = flac_getname,
 	.create = flac_create,
+	.destroy = enc_destroy,
+	.encode = enc_encode,
+	.get_frame_size = enc_frame_size,
+	.get_defaults = enc_defaults,
+	.get_properties = enc_properties,
+	.get_extra_data = enc_extra_data,
+	.get_audio_info = enc_audio_info,
+};
+
+struct obs_encoder_info flac24_encoder_info = {
+	.id = "ffmpeg_flac24",
+	.type = OBS_ENCODER_AUDIO,
+	.codec = "flac",
+	.get_name = flac24_getname,
+	.create = flac24_create,
 	.destroy = enc_destroy,
 	.encode = enc_encode,
 	.get_frame_size = enc_frame_size,
