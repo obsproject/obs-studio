@@ -2758,6 +2758,47 @@
             "recommended": {
                 "max audio bitrate": 96
             }
+        },
+        {
+            "name": "LiveJasmin",
+            "more_info_link": "https://livejasminwiki.com/stream-with-third-party-app/",
+            "stream_key_link": "https://cam.jasmin.com/#OBS",
+            "servers": [
+                {
+                    "name": "Automatic",
+                    "url": "rtmp://forwarder.ngs.cdn.live/live-forwarder/_definst_/"
+                }
+            ],
+            "supported video codecs": [
+                "h264"
+            ],
+            "supported audio codecs": [
+                "aac"
+            ],
+            "recommended": {
+                "keyint": 1,
+                "profile": "high",
+                "bframes": 0,
+                "max fps": 30,
+                "max video bitrate": 7500,
+                "max audio bitrate": 160,
+                "supported resolutions": [
+                    "1920x1080",
+                    "1280x720"
+                ],
+                "bitrate matrix": [
+                    {
+                        "res": "1920x1080",
+                        "fps": 30,
+                        "max bitrate": 7500
+                    },
+                    {
+                        "res": "1280x720",
+                        "fps": 30,
+                        "max bitrate": 3500
+                    }
+                ]
+            }
         }
     ]
 }
