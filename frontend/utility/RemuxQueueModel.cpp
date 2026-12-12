@@ -260,6 +260,28 @@ QFileInfoList RemuxQueueModel::checkForOverwrites() const
 	return list;
 }
 
+QFileInfoList RemuxQueueModel::checkForFileConflicts() const
+{
+	QSet<QString> seen;
+	QSet<QString> reported;
+	QFileInfoList conflicts;
+
+	for (const RemuxQueueEntry &entry : queue) {
+		if (entry.state != RemuxEntryState::Ready) {
+			continue;
+		}
+
+		QString key = QDir::cleanPath(QFileInfo(entry.targetPath).absoluteFilePath());
+		if (seen.contains(key) && !reported.contains(key)) {
+			conflicts.append(QFileInfo(entry.targetPath));
+			reported.insert(key);
+		}
+		seen.insert(key);
+	}
+
+	return conflicts;
+}
+
 bool RemuxQueueModel::checkForErrors() const
 {
 	bool hasErrors = false;
