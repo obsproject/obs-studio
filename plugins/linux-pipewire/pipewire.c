@@ -1189,8 +1189,9 @@ void obs_pipewire_destroy(obs_pipewire *obs_pw)
 	bfree(obs_pw);
 }
 
-obs_pipewire_stream *obs_pipewire_connect_stream(obs_pipewire *obs_pw, obs_source_t *source, int pipewire_node,
-						 const struct obs_pipewire_connect_stream_info *connect_info)
+obs_pipewire_stream *obs_pipewire_connect_stream_with_node(obs_pipewire *obs_pw, obs_source_t *source,
+							   uint32_t pipewire_node,
+							   const struct obs_pipewire_connect_stream_info *connect_info)
 {
 	struct spa_pod_builder pod_builder;
 	const struct spa_pod **params = NULL;

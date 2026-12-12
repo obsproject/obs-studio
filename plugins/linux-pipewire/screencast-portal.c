@@ -193,8 +193,8 @@ static void on_pipewire_remote_opened_cb(GObject *source, GAsyncResult *res, voi
 			},
 	};
 
-	capture->obs_pw_stream =
-		obs_pipewire_connect_stream(capture->obs_pw, capture->source, capture->pipewire_node, &connect_info);
+	capture->obs_pw_stream = obs_pipewire_connect_stream_with_node(capture->obs_pw, capture->source,
+								       capture->pipewire_node, &connect_info);
 }
 
 static void open_pipewire_remote(struct screencast_portal_capture *capture)

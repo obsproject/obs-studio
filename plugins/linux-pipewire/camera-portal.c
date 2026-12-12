@@ -277,8 +277,8 @@ static void stream_camera(struct camera_portal_source *camera_source)
 			.framerate = framerate,
 		}};
 
-	camera_source->obs_pw_stream =
-		obs_pipewire_connect_stream(connection->obs_pw, camera_source->source, device->id, &connect_info);
+	camera_source->obs_pw_stream = obs_pipewire_connect_stream_with_node(connection->obs_pw, camera_source->source,
+									     device->id, &connect_info);
 }
 
 static double gcd(uint32_t m, uint32_t n)
