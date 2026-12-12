@@ -47,7 +47,7 @@
                     "url": "rtmp://eun10.contribute.live-video.net/app/"
                 },
                 {
-                    "name": "South America (S\u00e3o Paulo)",
+                    "name": "South America (São Paulo)",
                     "url": "rtmp://sae10.contribute.live-video.net/app/"
                 },
                 {
@@ -1138,28 +1138,6 @@
             ]
         },
         {
-            "name": "Trovo",
-            "alt_names": [
-                "Madcat"
-            ],
-            "stream_key_link": "https://studio.trovo.live/mychannel/stream",
-            "servers": [
-                {
-                    "name": "Default",
-                    "url": "rtmp://livepush.trovo.live/live/"
-                }
-            ],
-            "recommended": {
-                "keyint": 2,
-                "max video bitrate": 9000,
-                "max audio bitrate": 160,
-                "x264opts": "scenecut=0"
-            },
-            "supported video codecs": [
-                "h264"
-            ]
-        },
-        {
             "name": "Mixcloud",
             "servers": [
                 {
@@ -2155,35 +2133,6 @@
             ]
         },
         {
-            "name": "Livepeer Studio",
-            "more_info_link": "https://docs.livepeer.org/guides/developing/stream-via-obs",
-            "stream_key_link": "https://livepeer.studio/dashboard/streams",
-            "servers": [
-                {
-                    "name": "Global (RTMP)",
-                    "url": "rtmp://rtmp.livepeer.com/live"
-                },
-                {
-                    "name": "Global (RTMP Primary)",
-                    "url": "rtmp://rtmp-a.livepeer.com/live"
-                },
-                {
-                    "name": "Global (RTMP Backup)",
-                    "url": "rtmp://rtmp-b.livepeer.com/live"
-                }
-            ],
-            "recommended": {
-                "keyint": 1,
-                "profile": "high",
-                "bframes": 0,
-                "max video bitrate": 20000,
-                "max audio bitrate": 512
-            },
-            "supported video codecs": [
-                "h264"
-            ]
-        },
-        {
             "name": "MasterStream.iR | مستراستریم | ری استریم و استریم همزمان",
             "common": false,
             "more_info_link": "https://masterstream.ir/webpage/page/docs",
@@ -2524,7 +2473,7 @@
                     "url": "rtmps://eun10.contribute.live-video.net:443/app/"
                 },
                 {
-                    "name": "South America (S\u00e3o Paulo) (RTMPS)",
+                    "name": "South America (São Paulo) (RTMPS)",
                     "url": "rtmps://sae10.contribute.live-video.net:443/app/"
                 },
                 {
@@ -2576,7 +2525,7 @@
                     "url": "rtmp://eun10.contribute.live-video.net/app/"
                 },
                 {
-                    "name": "South America (S\u00e3o Paulo) (RTMP)",
+                    "name": "South America (São Paulo) (RTMP)",
                     "url": "rtmp://sae10.contribute.live-video.net/app/"
                 },
                 {
