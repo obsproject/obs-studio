@@ -24,6 +24,11 @@ PlatformType CrashHandler::getPlatformType() const
 	return PlatformType::FreeBSD;
 }
 
+bool CrashHandler::crashLogsMatch(std::filesystem::path lhs, std::filesystem::path rhs) const
+{
+	return lhs == rhs;
+}
+
 std::filesystem::path CrashHandler::findLastCrashLog() const
 {
 	std::filesystem::path lastCrashLogFile;
