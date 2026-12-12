@@ -22,6 +22,7 @@
 #include "obs-module.h"
 #include "util/dstr.h"
 #include "util/platform.h"
+#include "util/semver.h"
 
 extern const char *get_module_extension(void);
 
@@ -478,6 +479,50 @@ bool obs_get_module_allow_disable(const char *name)
 	return !is_core_module(name);
 }
 
+typedef struct restricted_module {
+	const char *name;
+	semantic_version_t min_version;
+} restricted_module_t;
+
+static const restricted_module_t restricted_modules[] = {{"aitum-stream-suite", {1, 2, 6}},
+							 {"aitum-multistream", {1, 0, 10}},
+							 {"vertical-canvas", {1, 6, 8}},
+							 {"sl-browser-plugin", {144, 0, 0}},
+							 {"obs-streamelements-core", {26, 11, 25}}};
+
+static bool module_is_restricted(obs_module_t *module)
+{
+	const size_t restricted_modules_count = sizeof(restricted_modules) / sizeof(restricted_modules[0]);
+
+	for (size_t i = 0; i < restricted_modules_count; ++i) {
+		if (strcmp(module->mod_name, restricted_modules[i].name) == 0) {
+			if (!module->metadata) {
+				/* Plugins in the restricted list with no manifest file whatsoever are old enough we block them */
+				blog(LOG_WARNING, "Module '%s' is restricted due to outdated version",
+				     module->mod_name);
+
+				return true;
+			} else {
+				/* Check module version in metadata */
+				const char *version = obs_get_module_version(module);
+				const semantic_version_t parsed_version = parse_semantic_version(version);
+				const semantic_version_t min_version = restricted_modules[i].min_version;
+
+				if (semantic_version_compare(parsed_version, min_version) < 0) {
+					blog(LOG_WARNING, "Module '%s' is restricted due to outdated version: %s",
+					     module->mod_name, version);
+
+					return true;
+				}
+			}
+
+			return false;
+		}
+	}
+
+	return false;
+}
+
 static void load_all_callback(void *param, const struct obs_module_info2 *info)
 {
 	struct fail_info *fail_info = param;
@@ -526,6 +571,19 @@ static void load_all_callback(void *param, const struct obs_module_info2 *info)
 	}
 
 	int code = obs_open_module(&module, info->bin_path, info->data_path);
+
+	/* Restrict certain plugins to only known good versions */
+	if (info->type != OBS_MODULE_TYPE_CORE && code == MODULE_SUCCESS) {
+		if (module_is_restricted(module)) {
+			free_module(module);
+			obs_create_disabled_module(&disabled_module, info->bin_path, info->data_path,
+						   OBS_MODULE_FAILED_TO_OPEN);
+			disabled_module->module_type = info->type;
+
+			goto load_failure;
+		}
+	}
+
 	switch (code) {
 	case MODULE_MISSING_EXPORTS:
 		blog(LOG_DEBUG, "Failed to load module file '%s', not an OBS plugin", info->bin_path);
