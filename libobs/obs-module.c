@@ -258,8 +258,13 @@ void obs_log_loaded_modules(void)
 {
 	blog(LOG_INFO, "  Loaded Modules:");
 
-	for (obs_module_t *mod = obs->first_module; !!mod; mod = mod->next)
-		blog(LOG_INFO, "    %s", mod->file);
+	for (obs_module_t *mod = obs->first_module; !!mod; mod = mod->next) {
+		if (mod->metadata && mod->metadata->version && mod->metadata->version[0]) {
+			blog(LOG_INFO, "    %s (%s)", mod->file, mod->metadata->version);
+		} else {
+			blog(LOG_INFO, "    %s", mod->file);
+		}
+	}
 }
 
 const char *obs_get_module_file_name(obs_module_t *module)
