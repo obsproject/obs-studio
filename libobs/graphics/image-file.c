@@ -89,11 +89,11 @@ static bool init_animated_gif(gs_image_file_ex_t *image, const char *path, uint6
 			      enum gs_image_alpha_mode alpha_mode)
 {
 	bool is_animated_gif = true;
-	nsgif_error result;
-	uint64_t max_size;
-	size_t size, size_read;
-	FILE *file;
-	nsgif_bitmap_t *bitmap;
+	uint64_t max_size = 0;
+	size_t size = 0;
+	size_t size_read = 0;
+	FILE *file = NULL;
+	nsgif_bitmap_t *bitmap = NULL;
 
 	image->internal->bitmap_callbacks.create = bi_def_bitmap_create;
 	image->internal->bitmap_callbacks.destroy = bi_def_bitmap_destroy;
@@ -102,7 +102,11 @@ static bool init_animated_gif(gs_image_file_ex_t *image, const char *path, uint6
 	image->internal->bitmap_callbacks.set_opaque = bi_def_bitmap_set_opaque;
 	image->internal->bitmap_callbacks.test_opaque = bi_def_bitmap_test_opaque;
 
-	nsgif_create(&image->internal->bitmap_callbacks, NSGIF_BITMAP_FMT_R8G8B8A8, &image->internal->gif);
+	if (nsgif_create(&image->internal->bitmap_callbacks, NSGIF_BITMAP_FMT_R8G8B8A8, &image->internal->gif) !=
+	    NSGIF_OK) {
+		blog(LOG_WARNING, "Failed to create gif '%s'", path);
+		goto fail;
+	}
 
 	file = os_fopen(path, "rb");
 	if (!file) {
@@ -111,8 +115,16 @@ static bool init_animated_gif(gs_image_file_ex_t *image, const char *path, uint6
 	}
 
 	fseek(file, 0, SEEK_END);
-	size = (size_t)os_ftelli64(file);
+
+	int64_t file_size = os_ftelli64(file);
+	if (file_size <= 0) {
+		blog(LOG_WARNING, "Gif '%s' is empty or unreadable", path);
+		goto fail;
+	}
+
 	fseek(file, 0, SEEK_SET);
+
+	size = (size_t)file_size;
 
 	image->internal->gif_data = bmalloc(size);
 	size_read = fread(image->internal->gif_data, 1, size, file);
@@ -121,20 +133,22 @@ static bool init_animated_gif(gs_image_file_ex_t *image, const char *path, uint6
 		goto fail;
 	}
 
-	do {
-		result = nsgif_data_scan(image->internal->gif, size, image->internal->gif_data);
-		if (result < 0) {
-			blog(LOG_WARNING,
-			     "Failed to initialize gif '%s', "
-			     "possible file corruption",
-			     path);
-			goto fail;
-		}
-	} while (result != NSGIF_OK);
+	if (nsgif_data_scan(image->internal->gif, size, image->internal->gif_data) != NSGIF_OK) {
+		blog(LOG_WARNING,
+		     "Failed to initialize gif '%s', "
+		     "possible file corruption",
+		     path);
+		goto fail;
+	}
 
 	nsgif_data_complete(image->internal->gif);
 
 	image->internal->gif_info = nsgif_get_info(image->internal->gif);
+
+	if (image->internal->gif_info->frame_count == 0) {
+		blog(LOG_WARNING, "Gif '%s' has no valid frames", path);
+		goto fail;
+	}
 
 	if (image->internal->gif_info->width > 4096 || image->internal->gif_info->height > 4096) {
 		blog(LOG_WARNING, "Bad texture dimensions (%dx%d) in '%s'", image->internal->gif_info->width,
@@ -150,20 +164,26 @@ static bool init_animated_gif(gs_image_file_ex_t *image, const char *path, uint6
 		goto fail;
 	}
 
-	image->is_animated_gif = (image->internal->gif_info->frame_count > 1 && result >= 0);
+	image->is_animated_gif = (image->internal->gif_info->frame_count > 1);
 	if (image->is_animated_gif) {
-		nsgif_frame_decode(image->internal->gif, 0, &bitmap);
+
+		/* This only validates that the gif can be decoded, frame data is copied in decode_new_frame */
+		for (unsigned int i = 0; i < image->internal->gif_info->frame_count; i++) {
+			if (nsgif_frame_decode(image->internal->gif, i, &bitmap) != NSGIF_OK) {
+				blog(LOG_WARNING, "Couldn't decode frame %u of '%s'", i, path);
+				goto fail;
+			}
+		}
+
+		/* Resets nsgif to the first frame so it's the first one displayed */
+		if (nsgif_frame_decode(image->internal->gif, 0, &bitmap) != NSGIF_OK) {
+			blog(LOG_WARNING, "Couldn't decode first frame of '%s'", path);
+			goto fail;
+		}
 
 		image->internal->animation_frame_cache =
 			alloc_mem(image, mem_usage, image->internal->gif_info->frame_count * sizeof(uint8_t *));
 		image->internal->animation_frame_data = alloc_mem(image, mem_usage, get_full_decoded_gif_size(image));
-
-		for (unsigned int i = 0; i < image->internal->gif_info->frame_count; i++) {
-			if (nsgif_frame_decode(image->internal->gif, i, &bitmap) != NSGIF_OK)
-				blog(LOG_WARNING, "Couldn't decode frame %u of '%s'", i, path);
-		}
-
-		nsgif_frame_decode(image->internal->gif, 0, &bitmap);
 
 		image->internal->gif_frame_image = (const uint8_t *)bitmap;
 
@@ -183,9 +203,14 @@ static bool init_animated_gif(gs_image_file_ex_t *image, const char *path, uint6
 		}
 	} else {
 		nsgif_destroy(image->internal->gif);
+		image->internal->gif_info = NULL;
+		image->internal->gif = NULL;
+
 		bfree(image->internal->gif_data);
 		image->internal->gif_data = NULL;
+
 		is_animated_gif = false;
+
 		goto not_animated;
 	}
 
@@ -250,21 +275,20 @@ void gs_image_file_ex_free(gs_image_file_ex_t *image)
 	if (!image)
 		return;
 
-	if (image->loaded) {
-		if (image->is_animated_gif && image->internal) {
-			nsgif_destroy(image->internal->gif);
-			bfree(image->internal->animation_frame_cache);
-			bfree(image->internal->animation_frame_data);
-		}
-
-		gs_texture_destroy(image->texture);
-	}
-
-	bfree(image->texture_data);
 	if (image->internal) {
+		if (image->internal->gif)
+			nsgif_destroy(image->internal->gif);
+		bfree(image->internal->animation_frame_cache);
+		bfree(image->internal->animation_frame_data);
 		bfree(image->internal->gif_data);
 		bfree(image->internal);
 	}
+
+	if (image->loaded)
+		gs_texture_destroy(image->texture);
+
+	bfree(image->texture_data);
+
 	memset(image, 0, sizeof(*image));
 }
 
