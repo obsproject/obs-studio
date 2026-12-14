@@ -272,6 +272,9 @@ QFileInfoList RemuxQueueModel::checkForFileConflicts() const
 		}
 
 		QString key = QDir::cleanPath(QFileInfo(entry.targetPath).absoluteFilePath());
+#if defined(_WIN32) || defined(__APPLE__)
+		key = key.toCaseFolded();
+#endif
 		if (seen.contains(key) && !reported.contains(key)) {
 			conflicts.append(QFileInfo(entry.targetPath));
 			reported.insert(key);
