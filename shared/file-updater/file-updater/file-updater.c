@@ -27,7 +27,6 @@ struct update_info {
 	obs_data_t *cache_package;
 	obs_data_t *remote_package;
 
-	char *etag_local;
 	char *etag_remote;
 
 	confirm_file_callback_t callback;
@@ -80,13 +79,19 @@ static size_t http_write(char *ptr, size_t size, size_t nmemb, void *info_param)
 
 static size_t http_header(char *buffer, size_t size, size_t nitems, void *info_param)
 {
-	if (!strncmp(buffer, "ETag: ", 6)) {
+	size_t length = nitems * size;
+
+	if (length > 6 && !astrcmpi_n(buffer, "ETag: ", 6)) {
 		char *etag = buffer + 6;
+		length -= 6;
 		if (*etag) {
 			struct update_info *info = info_param;
 			char *etag_clean, *p;
 
-			etag_clean = bstrdup(etag);
+			/* curl does not guarantee nul-terminated strings and bstrdup assumes nul-terminated */
+			etag_clean = bmalloc(length + 1);
+			memcpy(etag_clean, etag, length);
+			etag_clean[length] = 0;
 
 			p = strchr(etag_clean, '\r');
 			if (p)
@@ -96,6 +101,13 @@ static size_t http_header(char *buffer, size_t size, size_t nitems, void *info_p
 			if (p)
 				*p = 0;
 
+			if (!*etag_clean) {
+				bfree(etag_clean);
+				return nitems * size;
+			}
+
+			/* Defensive free in case the server sends multiple or we ever follow redirects */
+			bfree(info->etag_remote);
 			info->etag_remote = etag_clean;
 		}
 	}
@@ -118,10 +130,14 @@ static bool do_http_request(struct update_info *info, const char *url, long *res
 	curl_easy_setopt(info->curl, CURLOPT_ACCEPT_ENCODING, "");
 	curl_obs_set_revoke_setting(info->curl);
 
+	/* We only care about headers from the package file. Note the CURL handle is reused across requests,
+	   so we need to unset it for the data download or we overwrite the package's etag_remote and leak it. */
 	if (!info->remote_url) {
-		// We only care about headers from the main package file
 		curl_easy_setopt(info->curl, CURLOPT_HEADERFUNCTION, http_header);
 		curl_easy_setopt(info->curl, CURLOPT_HEADERDATA, info);
+	} else {
+		curl_easy_setopt(info->curl, CURLOPT_HEADERFUNCTION, NULL);
+		curl_easy_setopt(info->curl, CURLOPT_HEADERDATA, NULL);
 	}
 
 	code = curl_easy_perform(info->curl);
@@ -180,12 +196,10 @@ static bool init_update(struct update_info *info)
 	obs_data_t *metadata = get_package(info->cache, "meta.json");
 	if (metadata) {
 		const char *etag = obs_data_get_string(metadata, "etag");
-		if (etag) {
+		if (etag && *etag) {
 			struct dstr if_none_match = {0};
 			dstr_copy(&if_none_match, "If-None-Match: ");
 			dstr_cat(&if_none_match, etag);
-
-			info->etag_local = bstrdup(etag);
 
 			info->header = curl_slist_append(info->header, if_none_match.array);
 
@@ -444,8 +458,6 @@ static void *update_thread(void *data)
 	update_remote_version(info, cur_version);
 	os_rmdir(info->temp);
 
-	if (info->etag_local)
-		bfree(info->etag_local);
 	if (info->etag_remote)
 		bfree(info->etag_remote);
 
@@ -506,8 +518,17 @@ static void *single_file_thread(void *data)
 		return NULL;
 	}
 
-	if (!do_http_request(info, info->url, &response_code))
+	bool success = do_http_request(info, info->url, &response_code);
+
+	/* Even if the request failed we still need to free any ETag sent by the server */
+	if (info->etag_remote) {
+		bfree(info->etag_remote);
+		info->etag_remote = NULL;
+	}
+
+	if (!success)
 		return NULL;
+
 	if (!info->file_data.array || !info->file_data.array[0])
 		return NULL;
 
