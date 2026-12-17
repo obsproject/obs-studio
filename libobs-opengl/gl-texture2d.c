@@ -17,12 +17,26 @@
 
 #include "gl-subsystem.h"
 
+/* Block-compressed formats (4x4 blocks) are addressed in rows of blocks, not pixels */
+static inline uint32_t compressed_row_pitch(const struct gs_texture_2d *tex)
+{
+	uint32_t block_bytes = gs_get_format_bpp(tex->base.format) * 16 / 8;
+	return ((tex->width + 3) / 4) * block_bytes;
+}
+
+static inline uint32_t compressed_image_size(const struct gs_texture_2d *tex)
+{
+	return compressed_row_pitch(tex) * ((tex->height + 3) / 4);
+}
+
 static bool upload_texture_2d(struct gs_texture_2d *tex, const uint8_t **data)
 {
 	uint32_t row_size = tex->width * gs_get_format_bpp(tex->base.format);
 	uint32_t tex_size = tex->height * row_size / 8;
 	uint32_t num_levels = tex->base.levels;
 	bool compressed = gs_is_compressed_format(tex->base.format);
+	if (compressed)
+		tex_size = compressed_image_size(tex);
 	bool success;
 
 	if (!num_levels)
@@ -59,8 +73,7 @@ static bool create_pixel_unpack_buffer(struct gs_texture_2d *tex)
 		size = (size + 3) & 0xFFFFFFFC;
 		size *= tex->height;
 	} else {
-		size *= tex->height;
-		size /= 8;
+		size = compressed_image_size(tex);
 	}
 
 	glBufferData(GL_PIXEL_UNPACK_BUFFER, size, 0, GL_DYNAMIC_DRAW);
@@ -201,6 +214,11 @@ bool gs_texture_map(gs_texture_t *tex, uint8_t **ptr, uint32_t *linesize)
 
 	gl_bind_buffer(GL_PIXEL_UNPACK_BUFFER, 0);
 
+	if (gs_is_compressed_format(tex->format)) {
+		*linesize = compressed_row_pitch(tex2d);
+		return true;
+	}
+
 	*linesize = tex2d->width * gs_get_format_bpp(tex->format) / 8;
 	*linesize = (*linesize + 3) & 0xFFFFFFFC;
 	return true;
@@ -226,10 +244,17 @@ void gs_texture_unmap(gs_texture_t *tex)
 	if (!gl_bind_texture(GL_TEXTURE_2D, tex2d->base.texture))
 		goto failed;
 
-	glTexImage2D(GL_TEXTURE_2D, 0, tex->gl_internal_format, tex2d->width, tex2d->height, 0, tex->gl_format,
-		     tex->gl_type, 0);
-	if (!gl_success("glTexImage2D"))
-		goto failed;
+	if (gs_is_compressed_format(tex->format)) {
+		glCompressedTexImage2D(GL_TEXTURE_2D, 0, tex->gl_internal_format, tex2d->width, tex2d->height, 0,
+				       compressed_image_size(tex2d), 0);
+		if (!gl_success("glCompressedTexImage2D"))
+			goto failed;
+	} else {
+		glTexImage2D(GL_TEXTURE_2D, 0, tex->gl_internal_format, tex2d->width, tex2d->height, 0,
+			     tex->gl_format, tex->gl_type, 0);
+		if (!gl_success("glTexImage2D"))
+			goto failed;
+	}
 
 	gl_bind_buffer(GL_PIXEL_UNPACK_BUFFER, 0);
 	gl_bind_texture(GL_TEXTURE_2D, 0);
