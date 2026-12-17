@@ -216,7 +216,7 @@ class MetalTexture {
         let mipmapWidth = texture.width >> mipmapLevel
         let mipmapHeight = texture.height >> mipmapLevel
 
-        let rowSize = mipmapWidth * texture.pixelFormat.bytesPerPixel!
+        let rowSize = texture.pixelFormat.bytesPerRow(width: mipmapWidth)!
         let region = MTLRegionMake2D(0, 0, mipmapWidth, mipmapHeight)
 
         texture.getBytes(data, bytesPerRow: rowSize, from: region, mipmapLevel: mipmapLevel)
@@ -232,7 +232,7 @@ class MetalTexture {
     /// data might have been overwritten by the GPU. Use explicit synchronization before initiaitng an upload to
     /// prevent this.
     func upload(data: UnsafePointer<UnsafePointer<UInt8>?>, mipmapLevels: Int) {
-        let bytesPerPixel = texture.pixelFormat.bytesPerPixel!
+        let pixelFormat = texture.pixelFormat
 
         switch texture.textureType {
         case .type2D, .typeCube:
@@ -248,7 +248,7 @@ class MetalTexture {
 
                     let mipmapWidth = texture.width >> mipmapLevel
                     let mipmapHeight = texture.height >> mipmapLevel
-                    let rowSize = mipmapWidth * bytesPerPixel
+                    let rowSize = pixelFormat.bytesPerRow(width: mipmapWidth)!
 
                     let region = MTLRegionMake2D(0, 0, mipmapWidth, mipmapHeight)
 
@@ -266,8 +266,8 @@ class MetalTexture {
                 let mipmapWidth = texture.width >> mipmapLevel
                 let mipmapHeight = texture.height >> mipmapLevel
                 let mipmapDepth = texture.depth >> mipmapLevel
-                let rowSize = mipmapWidth * bytesPerPixel
-                let imageSize = rowSize * mipmapHeight
+                let rowSize = pixelFormat.bytesPerRow(width: mipmapWidth)!
+                let imageSize = rowSize * pixelFormat.rowCount(height: mipmapHeight)
 
                 let region = MTLRegionMake3D(0, 0, 0, mipmapWidth, mipmapHeight, mipmapDepth)
 
@@ -284,7 +284,7 @@ class MetalTexture {
             fatalError("MetalTexture: Unsupported texture type \(texture.textureType)")
         }
 
-        if texture.mipmapLevelCount > 1 {
+        if texture.mipmapLevelCount > 1 && !texture.pixelFormat.isCompressed {
             let device = self.device!
 
             try? device.ensureCommandBuffer()
@@ -332,8 +332,8 @@ class MetalTexture {
         let mipmapWidth = texture.width >> mipmapLevel
         let mipmapHeight = texture.height >> mipmapLevel
 
-        let rowSize = mipmapWidth * texture.pixelFormat.bytesPerPixel!
-        let dataSize = rowSize * mipmapHeight
+        let rowSize = texture.pixelFormat.bytesPerRow(width: mipmapWidth)!
+        let dataSize = rowSize * texture.pixelFormat.rowCount(height: mipmapHeight)
 
         // TODO: Evaluate whether a blit to/from a `MTLBuffer` with its `contents` pointer shared is more efficient
         let data = UnsafeMutableRawBufferPointer.allocate(byteCount: dataSize, alignment: MemoryLayout<UInt8>.alignment)
@@ -375,7 +375,7 @@ class MetalTexture {
         let mipmapWidth = texture.width >> mipmapLevel
         let mipmapHeight = texture.height >> mipmapLevel
 
-        let rowSize = mipmapWidth * texture.pixelFormat.bytesPerPixel!
+        let rowSize = texture.pixelFormat.bytesPerRow(width: mipmapWidth)!
         let region = MTLRegionMake2D(0, 0, mipmapWidth, mipmapHeight)
 
         if let textureData = self.data {

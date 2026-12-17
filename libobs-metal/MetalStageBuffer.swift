@@ -31,9 +31,9 @@ class MetalStageBuffer {
         self.height = height
         self.format = format
 
-        guard let bytesPerPixel = format.bytesPerPixel,
+        guard let bytesPerRow = format.bytesPerRow(width: width),
             let buffer = device.device.makeBuffer(
-                length: width * height * bytesPerPixel,
+                length: bytesPerRow * format.rowCount(height: height),
                 options: .storageModeShared
             )
         else {

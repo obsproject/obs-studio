@@ -308,6 +308,32 @@ extension MTLPixelFormat {
         }
     }
 
+    /// Returns the size in bytes of one 4x4 block for BC (S3TC/RGTC/BPTC) formats, or `nil` for other formats
+    var bcBlockSize: Int? {
+        switch self {
+        case .bc1_rgba, .bc1_rgba_srgb, .bc4_rUnorm, .bc4_rSnorm:
+            return 8
+        case .bc2_rgba, .bc2_rgba_srgb, .bc3_rgba, .bc3_rgba_srgb, .bc5_rgUnorm, .bc5_rgSnorm, .bc6H_rgbFloat,
+            .bc6H_rgbuFloat, .bc7_rgbaUnorm, .bc7_rgbaUnorm_srgb:
+            return 16
+        default:
+            return nil
+        }
+    }
+
+    /// Returns the number of bytes in one row of image data of the given width (one row of blocks for BC formats)
+    func bytesPerRow(width: Int) -> Int? {
+        if let blockSize = self.bcBlockSize {
+            return ((width + 3) / 4) * blockSize
+        }
+        return self.bytesPerPixel.map { $0 * width }
+    }
+
+    /// Returns the number of rows of image data of the given height (rows of blocks for BC formats)
+    func rowCount(height: Int) -> Int {
+        self.bcBlockSize != nil ? (height + 3) / 4 : height
+    }
+
     /// Returns the bytes per pixel based on the pixel format
     var bytesPerPixel: Int? {
         if self.is8Bit {

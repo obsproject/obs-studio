@@ -358,7 +358,7 @@ public func gs_texture_map(
 
     if texture.stageBuffer == nil
         || (texture.stageBuffer!.width != texture.texture.width
-            && texture.stageBuffer!.height != texture.texture.height)
+            || texture.stageBuffer!.height != texture.texture.height)
     {
         guard
             let buffer = MetalStageBuffer(
@@ -379,7 +379,7 @@ public func gs_texture_map(
     }
 
     ptr.pointee = stageBuffer.buffer.contents()
-    linesize.pointee = UInt32(stageBuffer.width * stageBuffer.format.bytesPerPixel!)
+    linesize.pointee = UInt32(stageBuffer.format.bytesPerRow(width: stageBuffer.width)!)
 
     return true
 }

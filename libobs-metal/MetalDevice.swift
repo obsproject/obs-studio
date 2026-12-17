@@ -690,7 +690,7 @@ class MetalDevice {
             sourceSize: .init(width: source.texture.width, height: source.texture.height, depth: 1),
             to: destination.buffer,
             destinationOffset: 0,
-            destinationBytesPerRow: destination.width * destination.format.bytesPerPixel!,
+            destinationBytesPerRow: destination.format.bytesPerRow(width: destination.width)!,
             destinationBytesPerImage: 0)
 
         encoder.endEncoding()
@@ -717,8 +717,9 @@ class MetalDevice {
         encoder.copy(
             from: source.buffer,
             sourceOffset: 0,
-            sourceBytesPerRow: source.width * source.format.bytesPerPixel!,
-            sourceBytesPerImage: 0,
+            sourceBytesPerRow: source.format.bytesPerRow(width: source.width)!,
+            sourceBytesPerImage: source.format.bytesPerRow(width: source.width)!
+                * source.format.rowCount(height: source.height),
             sourceSize: .init(width: source.width, height: source.height, depth: 1),
             to: destination.texture,
             destinationSlice: 0,
