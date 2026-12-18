@@ -121,6 +121,8 @@ target_sources(
     util/profiler.c
     util/profiler.h
     util/profiler.hpp
+    util/semver.c
+    util/semver.h
     util/serializer.h
     util/source-profiler.c
     util/source-profiler.h
