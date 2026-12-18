@@ -287,12 +287,12 @@ static void getScanResult(obs_source_t *src)
 	}
 
 	if (ready) {
-		blog(LOG_INFO, "[VST3 Scanner] Available plugins:");
+		blog(LOG_DEBUG, "[VST3 Scanner] Available plugins:");
 		for (const auto &plugin : list->pluginList) {
 			if (!plugin.isFX) {
 				continue;
 			}
-			blog(LOG_INFO, "[VST3 Scanner]   %s", plugin.name.c_str());
+			blog(LOG_DEBUG, "[VST3 Scanner]   %s", plugin.name.c_str());
 		}
 	}
 
