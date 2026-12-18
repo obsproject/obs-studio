@@ -12,6 +12,14 @@
 #define RTMP_PROTOCOL "rtmp"
 #define SRT_PROTOCOL "srt"
 #define RIST_PROTOCOL "rist"
+#define WHIP_PROTOCOL "whip"
+
+static inline bool ProtocolAllowsMultiTrack(const char *protocol)
+{
+	return astrcmpi_n(protocol, SRT_PROTOCOL, strlen(SRT_PROTOCOL)) == 0 ||
+	       astrcmpi_n(protocol, RIST_PROTOCOL, strlen(RIST_PROTOCOL)) == 0 ||
+	       astrcmpi_n(protocol, WHIP_PROTOCOL, strlen(WHIP_PROTOCOL)) == 0;
+}
 
 class OBSBasic;
 
