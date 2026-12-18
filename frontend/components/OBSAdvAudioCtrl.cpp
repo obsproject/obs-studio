@@ -1,14 +1,13 @@
 #include "OBSAdvAudioCtrl.hpp"
 
 #include <components/BalanceSlider.hpp>
+#include <utility/audio-tracks.hpp>
 #include <widgets/OBSBasic.hpp>
 
 #include <qt-wrappers.hpp>
 
 #include <QCheckBox>
 #include <QStackedWidget>
-
-#include <array>
 
 #include "moc_OBSAdvAudioCtrl.cpp"
 
@@ -20,35 +19,14 @@
 #define MAX_DB 26.0
 
 namespace {
-QString getDefaultTrackLabelForIndex(const int trackIndex)
+QString getTrackLabel(size_t trackIdx, config_t *config)
 {
-	const QByteArray localeKey =
-		QStringLiteral("Basic.Settings.Output.Adv.Audio.Track%1").arg(trackIndex + 1).toUtf8();
-
-	return QTStr(localeKey.constData());
-}
-
-QString getTrackLabelForIndex(const int trackIndex, config_t *config)
-{
-	const QByteArray configKey = QStringLiteral("Track%1Name").arg(trackIndex + 1).toUtf8();
-
-	// Lookup the user's advanced settings for a label for the track
-	const char *labelOverride = config_get_string(config, "AdvOut", configKey.constData());
-	if (labelOverride && *labelOverride) {
-		return QString::fromUtf8(labelOverride);
+	const char *name = config_get_string(config, "AdvOut", GetTrackNameConfigKey(trackIdx).c_str());
+	if (name && *name) {
+		return QString::fromUtf8(name);
 	}
 
-	// Default to locale-specific track name, eg: Track 1
-	return getDefaultTrackLabelForIndex(trackIndex);
-}
-
-std::array<QString, MAX_AUDIO_MIXES> getTrackLabels(config_t *config)
-{
-	std::array<QString, MAX_AUDIO_MIXES> trackLabels;
-	for (int i = 0; i < MAX_AUDIO_MIXES; ++i) {
-		trackLabels[i] = getTrackLabelForIndex(i, config);
-	}
-	return trackLabels;
+	return QTStr("Basic.Settings.Output.Adv.Audio.TrackN").arg(trackIdx + 1);
 }
 } // namespace
 
@@ -78,18 +56,8 @@ OBSAdvAudioCtrl::OBSAdvAudioCtrl(QGridLayout *, obs_source_t *source_) : source(
 	monitoringCheckBox = new QCheckBox();
 
 	syncOffset = new QSpinBox();
-	mixer1 = new QCheckBox();
-	mixer2 = new QCheckBox();
-	mixer3 = new QCheckBox();
-	mixer4 = new QCheckBox();
-	mixer5 = new QCheckBox();
-	mixer6 = new QCheckBox();
 
 	OBSBasic *main = OBSBasic::Get();
-
-	static_assert(MAX_AUDIO_MIXES == 6, "Number of mixer checkboxes must match MAX_AUDIO_MIXES");
-	const std::array<QCheckBox *, MAX_AUDIO_MIXES> mixerBoxes = {mixer1, mixer2, mixer3, mixer4, mixer5, mixer6};
-	const std::array<QString, MAX_AUDIO_MIXES> trackLabels = getTrackLabels(main->Config());
 
 	sigs.emplace_back(handler, "activate", OBSSourceActivated, this);
 	sigs.emplace_back(handler, "deactivate", OBSSourceDeactivated, this);
@@ -194,11 +162,17 @@ OBSAdvAudioCtrl::OBSAdvAudioCtrl(QGridLayout *, obs_source_t *source_) : source(
 	monitoringCheckBox->setChecked(obs_source_get_monitoring_enabled(source));
 	monitoringCheckBox->setAccessibleName(QTStr("Basic.AdvAudio.MonitoringSource").arg(sourceName));
 
-	for (int i = 0; i < MAX_AUDIO_MIXES; i++) {
-		mixerBoxes[i]->setToolTip(trackLabels[i]);
-		mixerBoxes[i]->setAccessibleName(getDefaultTrackLabelForIndex(i));
-		mixerBoxes[i]->setText(QString::number(i + 1));
-		mixerBoxes[i]->setChecked(mixers & (1 << i));
+	mixersAssignments.reserve(MAX_AUDIO_MIXES);
+	for (size_t i = 0; i < MAX_AUDIO_MIXES; i++) {
+		auto checkbox = new QCheckBox();
+		checkbox->setText(QString::number(i + 1));
+		checkbox->setChecked(mixers & (1 << i));
+		checkbox->setAccessibleName(tr("Basic.Settings.Output.Adv.Audio.TrackN").arg(i + 1));
+		checkbox->setToolTip(getTrackLabel(i, main->Config()));
+
+		mixerContainer->layout()->addWidget(checkbox);
+
+		mixersAssignments.emplace_back(checkbox);
 	}
 
 	balanceContainer->layout()->addWidget(labelL);
@@ -211,9 +185,6 @@ OBSAdvAudioCtrl::OBSAdvAudioCtrl(QGridLayout *, obs_source_t *source_) : source(
 		balanceContainer->setEnabled(false);
 	}
 
-	for (auto &mixerBox : mixerBoxes) {
-		mixerContainer->layout()->addWidget(mixerBox);
-	}
 	mixerContainer->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
 
 	connect(volume, &QDoubleSpinBox::valueChanged, this, &OBSAdvAudioCtrl::volumeChanged);
@@ -228,8 +199,8 @@ OBSAdvAudioCtrl::OBSAdvAudioCtrl(QGridLayout *, obs_source_t *source_) : source(
 		connect(mixer, &QCheckBox::clicked, this,
 			[this, num](bool checked) { setMixer(source, num, checked); });
 	};
-	for (int i = 0; i < MAX_AUDIO_MIXES; i++) {
-		connectMixer(mixerBoxes[i], i);
+	for (size_t i = 0; i < mixersAssignments.size(); i++) {
+		connectMixer(mixersAssignments[i], (int)i);
 	}
 
 	setObjectName(sourceName);
@@ -384,12 +355,9 @@ void OBSAdvAudioCtrl::SourceMonitoringChanged(bool enabled)
 
 void OBSAdvAudioCtrl::SourceMixersChanged(uint32_t mixers)
 {
-	setCheckboxState(mixer1, mixers & (1 << 0));
-	setCheckboxState(mixer2, mixers & (1 << 1));
-	setCheckboxState(mixer3, mixers & (1 << 2));
-	setCheckboxState(mixer4, mixers & (1 << 3));
-	setCheckboxState(mixer5, mixers & (1 << 4));
-	setCheckboxState(mixer6, mixers & (1 << 5));
+	for (size_t i = 0; i < mixersAssignments.size(); i++) {
+		setCheckboxState(mixersAssignments[i], mixers & (1 << i));
+	}
 }
 
 /* ------------------------------------------------------------------------- */
