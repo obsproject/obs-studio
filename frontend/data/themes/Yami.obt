@@ -294,7 +294,6 @@
 /* General Styling Hints */
 
 /* Backgrounds */
-
 .bg_window {
     background-color: var(--bg_window);
 }
@@ -500,7 +499,6 @@
 }
 
 /* Icon Overrides */
-
 .icon-plus {
     qproperty-icon: url(theme:Dark/plus.svg);
 }
@@ -578,7 +576,6 @@
 }
 
 /* Media icons */
-
 .icon-media-play {
     qproperty-icon: url(theme:Dark/media/media_play.svg);
 }
@@ -604,7 +601,6 @@
 }
 
 /* Default widget style, we override only what is needed. */
-
 QWidget {
     alternate-background-color: var(--bg_base);
     color: var(--text);
@@ -619,7 +615,6 @@ QWidget:disabled {
 }
 
 /* Container windows */
-
 QDialog,
 QMainWindow,
 QStatusBar,
@@ -629,7 +624,6 @@ QMenu {
 }
 
 /* macOS Separator Fix */
-
 QMainWindow::separator {
     background: transparent;
     width: var(--spacing_large);
@@ -643,7 +637,6 @@ QMainWindow::separator:hover {
 }
 
 /* General Widgets */
-
 QLabel,
 QGroupBox,
 QCheckBox {
@@ -682,7 +675,6 @@ QRadioButton {
 }
 
 /* Misc */
-
 QAbstractItemView {
     background-color: var(--bg_base);
 }
@@ -707,7 +699,6 @@ QProgressBar::chunk {
 }
 
 /* Context Menu */
-
 QMenu::indicator {
     left: var(--padding_large);
 }
@@ -742,7 +733,6 @@ QMenuBar::item:selected {
 }
 
 /* Toolbars */
-
 QToolBar::separator {
     background: var(--border_color);
     width: 1px;
@@ -750,7 +740,6 @@ QToolBar::separator {
 }
 
 /* Item Lists */
-
 QListWidget {
     border-radius: var(--border_radius);
 }
@@ -774,7 +763,6 @@ SourceTreeItem {
 QMenu::item,
 QMenu > QWidget {
     padding: var(--padding_large) var(--padding_menu);
-    padding-right: 20px;
 }
 
 QMenu > QWidget {
@@ -834,6 +822,7 @@ QListWidget::item:hover {
 }
 
 QMenu::item:focus,
+QMenu > QWidget:focus,
 QListView::item:focus,
 QListWidget::item:focus,
 QMenu::item:selected:focus,
@@ -872,8 +861,11 @@ QListWidget QLineEdit:focus {
     border: 1px solid var(--grey1);
 }
 
-/* Settings QList */
+QMenu MenuRadioButton {
+    padding-left: var(--padding_large);
+}
 
+/* Settings QList */
 OBSBasicSettings QScrollBar:vertical {
     width: var(--settings_scrollbar_size);
     margin-left: 9px;
@@ -1002,7 +994,6 @@ StatusBarWidget > QFrame {
 }
 
 /* Group Box */
-
 QGroupBox {
     background: var(--bg_base);
     border-radius: var(--border_radius);
@@ -1020,7 +1011,6 @@ QGroupBox::title {
 
 
 /* ScrollBars */
-
 QScrollBar {
     background-color: var(--scrollbar_bg);
     margin: 0px;
@@ -1122,7 +1112,6 @@ OBSDock QScrollBar:vertical {
 }
 
 /* Source Context Bar */
-
 #contextContainer {
     background-color: var(--bg_base);
     margin-top: 4px;
@@ -1145,7 +1134,6 @@ QPushButton#sourceFiltersButton {
 }
 
 /* Scenes and Sources toolbar */
-
 QToolBar {
     background-color: transparent;
     border: none;
@@ -1165,7 +1153,6 @@ QToolBarExtension {
 
 
 /* Tab Widget */
-
 /* The tab widget frame */
 QTabWidget::pane {
     border-top: 4px solid var(--tab_bg);
@@ -1245,7 +1232,6 @@ QTabBar QToolButton {
 }
 
 /* ComboBox */
-
 QComboBox,
 QDateTimeEdit {
     background-color: var(--input_bg);
@@ -1322,7 +1308,6 @@ QDateTimeEdit::down-arrow:editable {
 }
 
 /* Textedits etc */
-
 QLineEdit,
 QTextEdit,
 QPlainTextEdit {
@@ -1362,7 +1347,6 @@ QTextEdit:!editable:focus {
 }
 
 /* Spinbox and doubleSpinbox */
-
 QSpinBox,
 QDoubleSpinBox {
     background-color: var(--input_bg);
@@ -1506,9 +1490,7 @@ QDoubleSpinBox::down-arrow {
     color: var(--text);
 }
 
-
 /* Buttons */
-
 QPushButton {
     background-color: var(--button_bg);
     color: var(--text);
@@ -1620,7 +1602,6 @@ QToolButton:disabled,
 }
 
 /* Sliders */
-
 QSlider::groove {
     background-color: var(--grey4);
     border: none;
@@ -1709,7 +1690,6 @@ QSlider::handle:disabled {
 }
 
 /* Volume Control Buttons */
-
 .btn-mute,
 .btn-monitor {
     width: var(--icon_small);
@@ -1740,7 +1720,6 @@ QSlider::handle:disabled {
 }
 
 /* Mute Button */
-
 .btn-mute {
     color: var(--text);
     qproperty-icon: url(theme:Dark/settings/audio.svg);
@@ -1774,7 +1753,6 @@ QSlider::handle:disabled {
 }
 
 /* Monitor Button */
-
 .btn-monitor {
     background: transparent;
     qproperty-icon: url(theme:Dark/headphones-off.svg);
@@ -1803,7 +1781,6 @@ QSlider::handle:disabled {
 }
 
 /* Toggle hidden button */
-
 .toggle-hidden:checked {
     background: var(--purple5);
     border-color: var(--purple3);
@@ -1998,13 +1975,11 @@ VolumeControl.volume-preview .mixer-category {
 }
 
 /* Status Bar */
-
 QStatusBar::item {
     border: none;
 }
 
 /* Table View */
-
 QTableView {
     background: var(--bg_base);
     gridline-color: var(--grey1);
@@ -2039,13 +2014,11 @@ QHeaderView::section {
 }
 
 /* Canvas / Preview background color */
-
 OBSQTDisplay {
     qproperty-displayBackgroundColor: var(--bg_preview);
 }
 
 /* Filters Window */
-
 OBSBasicFilters #widget,
 OBSBasicFilters #widget_2 {
     margin: 0px;
@@ -2061,7 +2034,6 @@ OBSBasicFilters #widget_2 QPushButton {
 }
 
 /* Preview/Program labels */
-
 .label-preview-title {
     font-size: var(--font_xlarge);
     font-weight: bold;
@@ -2070,7 +2042,6 @@ OBSBasicFilters #widget_2 QPushButton {
 }
 
 /* Settings Icons */
-
 OBSBasicSettings {
     qproperty-generalIcon: url(theme:Dark/settings/general.svg);
     qproperty-appearanceIcon: url(theme:Dark/settings/appearance.svg);
@@ -2084,9 +2055,9 @@ OBSBasicSettings {
 }
 
 /* Checkboxes */
-
 QCheckBox::indicator,
 QGroupBox::indicator,
+QRadioButton::indicator,
 QTableView::indicator {
     width: var(--icon_base);
     height: var(--icon_base);
@@ -2133,6 +2104,30 @@ QTableView::indicator:unchecked:disabled {
     image: url(theme:Yami/checkbox_unchecked_disabled.svg);
 }
 
+QRadioButton::indicator:checked {
+    image: url(theme:Yami/radio_checked.svg);
+}
+
+QRadioButton::indicator:unchecked {
+    image: url(theme:Yami/radio_unchecked.svg);
+}
+
+QRadioButton::indicator:checked:hover {
+    image: url(theme:Yami/radio_checked_focus.svg);
+}
+
+QRadioButton::indicator:unchecked:hover {
+    image: url(theme:Yami/radio_unchecked_focus.svg);
+}
+
+QRadioButton::indicator:checked:disabled {
+    image: url(theme:Yami/radio_checked_disabled.svg);
+}
+
+QRadioButton::indicator:unchecked:disabled {
+    image: url(theme:Yami/radio_unchecked_disabled.svg);
+}
+
 /* Icon Checkboxes */
 .checkbox-icon {
     outline: none;
@@ -2156,7 +2151,6 @@ QTableView::indicator:unchecked:disabled {
 }
 
 /* Locked CheckBox */
-
 .indicator-lock::indicator:checked,
 .indicator-lock::indicator:checked:hover {
     image: url(theme:Dark/locked.svg);
@@ -2168,7 +2162,6 @@ QTableView::indicator:unchecked:disabled {
 }
 
 /* Visibility CheckBox */
-
 .indicator-visibility::indicator:checked,
 .indicator-visibility::indicator:checked:hover {
     image: url(theme:Dark/visible.svg);
@@ -2201,7 +2194,6 @@ OBSHotkeyWidget QPushButton {
 
 
 /* Sources List Group Collapse Checkbox */
-
 .indicator-expand::indicator:checked,
 .indicator-expand::indicator:checked:hover {
     image: url(theme:Dark/expand.svg);
@@ -2213,7 +2205,6 @@ OBSHotkeyWidget QPushButton {
 }
 
 /* Source Icons */
-
 .source-icon {
     margin-right: var(--spacing_large);
 }
@@ -2238,7 +2229,6 @@ OBSBasic {
 }
 
 /* Scene Tree Grid Mode */
-
 SceneTree {
     qproperty-gridItemWidth: 154;
     qproperty-gridItemHeight: var(--input_height_base);
@@ -2268,7 +2258,6 @@ SceneTree {
 }
 
 /* Studio Mode T-Bar */
-
 .slider-tbar {
     height: 24px;
 }
@@ -2418,7 +2407,6 @@ QCalendarWidget QAbstractItemView:disabled {
 }
 
 /* VirtualCam Plugin Fixes */
-
 #VirtualProperties QWidget {
     margin-top: 0;
     margin-bottom: 0;
