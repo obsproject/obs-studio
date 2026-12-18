@@ -47,7 +47,8 @@ public:
 		QWidget *parent, const QString &title, const QString &text,
 		QMessageBox::StandardButtons buttons = QMessageBox::StandardButtons(QMessageBox::Yes | QMessageBox::No),
 		QMessageBox::StandardButton defaultButton = QMessageBox::NoButton);
-	static void information(QWidget *parent, const QString &title, const QString &text);
+	static void information(QWidget *parent, const QString &title, const QString &text,
+				Qt::TextFormat textFormat = Qt::AutoText);
 	static void warning(QWidget *parent, const QString &title, const QString &text, bool enableRichText = false);
 	static void critical(QWidget *parent, const QString &title, const QString &text);
 };

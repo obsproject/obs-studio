@@ -18,6 +18,7 @@
 #include "rtmp-stream.h"
 #include "rtmp-av1.h"
 #include "rtmp-hevc.h"
+#include "rtmp-server-message.h"
 
 #include <obs-avc.h>
 #include <obs-hevc.h>
@@ -1162,6 +1163,32 @@ static void win32_log_interface_type(struct rtmp_stream *stream)
 }
 #endif
 
+static void set_server_message_error(struct rtmp_stream *stream)
+{
+	RTMP *rtmp = &stream->rtmp;
+	size_t len = rtmp->status_description_len;
+	bool truncated = len == sizeof(rtmp->status_description);
+	char *message = rtmp_server_message_sanitize(rtmp->status_description, len, truncated,
+						     obs_module_text("RTMPStream.ServerMessage.LinkRemoved"));
+	if (!message)
+		return;
+
+	struct dstr host = {0};
+	struct dstr error = {0};
+
+	dstr_ncopy(&host, rtmp->Link.hostname.av_val, rtmp->Link.hostname.av_len);
+	dstr_copy(&error, obs_module_text("RTMPStream.ServerMessage"));
+	dstr_replace(&error, "%1", host.array);
+	/* Substituted last so that "%1" inside the server text stays literal. */
+	dstr_replace(&error, "%2", message);
+
+	obs_output_set_last_error(stream->output, error.array);
+
+	dstr_free(&error);
+	dstr_free(&host);
+	bfree(message);
+}
+
 static int try_connect(struct rtmp_stream *stream)
 {
 	if (dstr_is_empty(&stream->path)) {
@@ -1219,8 +1246,10 @@ static int try_connect(struct rtmp_stream *stream)
 		return OBS_OUTPUT_CONNECT_FAILED;
 	}
 
-	if (!RTMP_ConnectStream(&stream->rtmp, 0))
+	if (!RTMP_ConnectStream(&stream->rtmp, 0)) {
+		set_server_message_error(stream);
 		return OBS_OUTPUT_INVALID_STREAM;
+	}
 
 	char ip_address[INET6_ADDRSTRLEN] = {0};
 	netif_addr_to_str(&stream->rtmp.m_sb.sb_addr, ip_address, INET6_ADDRSTRLEN);

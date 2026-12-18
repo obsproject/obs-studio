@@ -454,6 +454,9 @@ extern "C"
         RTMP_LNK Link;
         int connect_time_ms;
         int last_error_code;
+        /* onStatus description of the last rejected publish; not NUL-terminated. */
+        char status_description[512];
+        int status_description_len;
 
 #ifdef CRYPTO
         TLS_CTX RTMP_TLS_ctx;

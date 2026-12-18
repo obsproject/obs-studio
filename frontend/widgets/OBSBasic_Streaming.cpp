@@ -315,6 +315,7 @@ void OBSBasic::StreamingStop(int code, QString last_error)
 		break;
 
 	case OBS_OUTPUT_INVALID_STREAM:
+		use_last_error = true;
 		errorDescription = Str("Output.ConnectFail.InvalidStream");
 		break;
 
@@ -373,7 +374,9 @@ void OBSBasic::StreamingStop(int code, QString last_error)
 		OBSMessageBox::information(this, QTStr("Output.StreamEncodeError.Title"), msg);
 
 	} else if (code != OBS_OUTPUT_SUCCESS && isVisible()) {
-		OBSMessageBox::information(this, QTStr("Output.ConnectFail.Title"), QT_UTF8(errorMessage));
+		// last_error may contain text sent by the server, so it must never be rendered as rich text.
+		OBSMessageBox::information(this, QTStr("Output.ConnectFail.Title"), QT_UTF8(errorMessage),
+					   Qt::PlainText);
 
 	} else if (code != OBS_OUTPUT_SUCCESS && !isVisible()) {
 		SysTrayNotify(QT_UTF8(errorDescription), QSystemTrayIcon::Warning);

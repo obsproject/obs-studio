@@ -1188,6 +1188,7 @@ RTMP_ConnectStream(RTMP *r, int seekTime)
         r->Link.seekTime = seekTime;
 
     r->m_mediaChannel = 0;
+    r->status_description_len = 0;
 
     while (!r->m_bPlaying && RTMP_IsConnected(r) && RTMP_ReadPacket(r, &packet))
     {
@@ -3101,6 +3102,7 @@ static const AVal av_NetStream_Publish_Start = AVC("NetStream.Publish.Start");
 static const AVal av_NetStream_Publish_Rejected = AVC("NetStream.Publish.Rejected");
 static const AVal av_NetStream_Publish_Denied = AVC("NetStream.Publish.Denied");
 static const AVal av_NetStream_Publish_BadName = AVC("NetStream.Publish.BadName");
+static const AVal av_NetStream_Publish_Failed = AVC("NetStream.Publish.Failed");
 
 
 /* Returns 0 for OK/Failed/error, 1 for 'Stop or Complete' */
@@ -3128,7 +3130,7 @@ HandleInvoke(RTMP *r, const char *body, unsigned int nBodySize)
     AMF_Dump(&obj);
     AMFProp_GetString(AMF_GetProp(&obj, NULL, 0), &method);
     txn = AMFProp_GetNumber(AMF_GetProp(&obj, NULL, 1));
-    RTMP_Log(RTMP_LOGDEBUG, "%s, server invoking <%s>", __FUNCTION__, method.av_val);
+    RTMP_Log(RTMP_LOGDEBUG, "%s, server invoking <%.*s>", __FUNCTION__, method.av_len, method.av_val);
 
     if (AVMATCH(&method, &av__result))
     {
@@ -3288,7 +3290,8 @@ HandleInvoke(RTMP *r, const char *body, unsigned int nBodySize)
                 AMFProp_GetString(AMF_GetProp(&obj2, &av_code, -1), &code);
                 AMFProp_GetString(AMF_GetProp(&obj2, &av_level, -1), &level);
                 AMFProp_GetString(AMF_GetProp(&obj2, &av_description, -1), &description);
-                RTMP_Log(RTMP_LOGDEBUG, "%s, error description: %s", __FUNCTION__, description.av_val);
+                RTMP_Log(RTMP_LOGDEBUG, "%s, error description: %.*s", __FUNCTION__, description.av_len,
+                         description.av_val);
                 /* if PublisherAuth returns 1, then reconnect */
                 if (PublisherAuth(r, &description) == 1)
                 {
@@ -3346,22 +3349,33 @@ HandleInvoke(RTMP *r, const char *body, unsigned int nBodySize)
         AMFProp_GetString(AMF_GetProp(&obj2, &av_level, -1), &level);
         AMFProp_GetString(AMF_GetProp(&obj2, &av_description, -1), &description);
 
-        RTMP_Log(RTMP_LOGDEBUG, "%s, onStatus: %s", __FUNCTION__, code.av_val);
+        RTMP_Log(RTMP_LOGDEBUG, "%s, onStatus: %.*s", __FUNCTION__, code.av_len, code.av_val);
         if (AVMATCH(&code, &av_NetStream_Failed)
                 || AVMATCH(&code, &av_NetStream_Play_Failed)
                 || AVMATCH(&code, &av_NetStream_Play_StreamNotFound)
                 || AVMATCH(&code, &av_NetConnection_Connect_InvalidApp)
                 || AVMATCH(&code, &av_NetStream_Publish_Rejected)
                 || AVMATCH(&code, &av_NetStream_Publish_Denied)
-                || AVMATCH(&code, &av_NetStream_Publish_BadName))
+                || AVMATCH(&code, &av_NetStream_Publish_BadName)
+                || AVMATCH(&code, &av_NetStream_Publish_Failed))
         {
             r->m_stream_id = -1;
             RTMP_Close(r);
 
+            /* Untrusted server text: sanitize before showing it to the user. */
+            r->status_description_len = 0;
+            if (description.av_len > 0)
+            {
+                r->status_description_len = description.av_len < (int)sizeof(r->status_description)
+                    ? description.av_len : (int)sizeof(r->status_description);
+                memcpy(r->status_description, description.av_val, r->status_description_len);
+            }
+
             if (description.av_len)
-                RTMP_Log(RTMP_LOGERROR, "%s:\n%s (%s)", r->Link.tcUrl.av_val, code.av_val, description.av_val);
+                RTMP_Log(RTMP_LOGERROR, "%s:\n%.*s (%.*s)", r->Link.tcUrl.av_val, code.av_len, code.av_val,
+                         description.av_len, description.av_val);
             else
-                RTMP_Log(RTMP_LOGERROR, "%s:\n%s", r->Link.tcUrl.av_val, code.av_val);
+                RTMP_Log(RTMP_LOGERROR, "%s:\n%.*s", r->Link.tcUrl.av_val, code.av_len, code.av_val);
         }
 
         else if (AVMATCH(&code, &av_NetStream_Play_Start)
@@ -3418,9 +3432,9 @@ HandleInvoke(RTMP *r, const char *body, unsigned int nBodySize)
 
         else
         {
-            RTMP_Log(RTMP_LOGWARNING, "Unhandled: %s:\n%s", r->Link.tcUrl.av_val, code.av_val);
+            RTMP_Log(RTMP_LOGWARNING, "Unhandled: %s:\n%.*s", r->Link.tcUrl.av_val, code.av_len, code.av_val);
             if (description.av_len)
-                RTMP_Log(RTMP_LOGDEBUG, "Description: %s", description.av_val);
+                RTMP_Log(RTMP_LOGDEBUG, "Description: %.*s", description.av_len, description.av_val);
         }
     }
     else if (AVMATCH(&method, &av_playlist_ready))

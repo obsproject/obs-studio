@@ -55,6 +55,8 @@ target_sources(
     rtmp-av1.c
     rtmp-av1.h
     rtmp-helpers.h
+    rtmp-server-message.c
+    rtmp-server-message.h
     rtmp-stream.c
     rtmp-stream.h
     rtmp-windows.c

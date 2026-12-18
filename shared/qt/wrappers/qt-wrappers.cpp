@@ -78,9 +78,10 @@ QMessageBox::StandardButton OBSMessageBox::question(QWidget *parent, const QStri
 	return (QMessageBox::StandardButton)mb.exec();
 }
 
-void OBSMessageBox::information(QWidget *parent, const QString &title, const QString &text)
+void OBSMessageBox::information(QWidget *parent, const QString &title, const QString &text, Qt::TextFormat textFormat)
 {
 	QMessageBox mb(QMessageBox::Information, title, text, QMessageBox::NoButton, parent);
+	mb.setTextFormat(textFormat);
 	mb.addButton(tr("OK"), QMessageBox::AcceptRole);
 	mb.exec();
 }
