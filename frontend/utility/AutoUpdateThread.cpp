@@ -4,7 +4,7 @@
 #include <OBSApp.hpp>
 #include <dialogs/OBSUpdate.hpp>
 #include <updater/manifest.hpp>
-#include <utility/WhatsNewInfoThread.hpp>
+#include <utility/FetchAndVerify.hpp>
 #include <utility/update-helpers.hpp>
 #include <widgets/OBSBasic.hpp>
 
