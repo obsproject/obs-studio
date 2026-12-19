@@ -12,6 +12,7 @@
         "--share=network",
         "--share=ipc",
         "--filesystem=xdg-run/pipewire-0",
+        "--filesystem=xdg-run/obs-vkcapture",
         "--filesystem=host",
         "--talk-name=org.kde.StatusNotifierWatcher",
         "--talk-name=org.freedesktop.Flatpak",
