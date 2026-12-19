@@ -377,6 +377,10 @@
     color: var(--green3);
 }
 
+.text-monitor {
+    color: var(--green4);
+}
+
 .bg-secondary.text-secondary {
     color: var(--teal1);
 }
@@ -2131,6 +2135,12 @@ QCheckBox::indicator:unchecked:disabled,
 QGroupBox::indicator:unchecked:disabled,
 QTableView::indicator:unchecked:disabled {
     image: url(theme:Yami/checkbox_unchecked_disabled.svg);
+}
+
+.track-toggle::indicator {
+    width: 27px;
+    height: 27px;
+    margin-right: 0px;
 }
 
 /* Icon Checkboxes */

@@ -6,7 +6,10 @@
 #include <qt-wrappers.hpp>
 
 #include <QCheckBox>
+#include <QPainter>
 #include <QStackedWidget>
+#include <QStyleOptionButton>
+#include <QStylePainter>
 
 #include <array>
 
@@ -50,6 +53,68 @@ std::array<QString, MAX_AUDIO_MIXES> getTrackLabels(config_t *config)
 	}
 	return trackLabels;
 }
+
+class TrackToggle : public QCheckBox {
+public:
+	explicit TrackToggle(const int trackNumber_, QWidget *parent = nullptr)
+		: QCheckBox(parent),
+		  trackNumber(trackNumber_)
+	{
+		setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+		setProperty("class", "track-toggle");
+	}
+
+protected:
+	void paintEvent(QPaintEvent *) override
+	{
+		QStyleOptionButton option;
+		initStyleOption(&option);
+		/* Draw the empty box so the theme checkmark does not cover the colored mark. */
+		option.state &= ~QStyle::State_On;
+		option.state |= QStyle::State_Off;
+
+		{
+			QStylePainter stylePainter(this);
+			stylePainter.drawControl(QStyle::CE_CheckBox, option);
+		}
+
+		const QRect indicator = style()->subElementRect(QStyle::SE_CheckBoxIndicator, &option, this);
+		if (indicator.isEmpty()) {
+			return;
+		}
+
+		const bool checked = isChecked();
+		/* Red matches the muted speaker. Green matches the monitor button. */
+		QColor numberColor = checked ? QColor(Qt::white) : QColor(0xC0, 0x1C, 0x28);
+		QColor fillColor(0x1E, 0x85, 0x28);
+		if (!isEnabled()) {
+			numberColor.setAlpha(120);
+			fillColor.setAlpha(120);
+		}
+
+		QPainter painter(this);
+		painter.setRenderHint(QPainter::Antialiasing);
+		painter.setRenderHint(QPainter::TextAntialiasing);
+
+		if (checked) {
+			const QRectF box = QRectF(indicator).adjusted(2, 2, -2, -2);
+			painter.setPen(Qt::NoPen);
+			painter.setBrush(fillColor);
+			painter.drawRoundedRect(box, 3, 3);
+		}
+
+		QFont numberFont = font();
+		numberFont.setBold(false);
+		numberFont.setWeight(QFont::Normal);
+		painter.setFont(numberFont);
+		painter.setPen(numberColor);
+		painter.drawText(indicator, Qt::AlignCenter, QString::number(trackNumber));
+	}
+
+private:
+	const int trackNumber;
+};
+
 } // namespace
 
 static inline void setMixer(obs_source_t *source, const int mixerIdx, const bool checked);
@@ -78,12 +143,12 @@ OBSAdvAudioCtrl::OBSAdvAudioCtrl(QGridLayout *, obs_source_t *source_) : source(
 	monitoringCheckBox = new QCheckBox();
 
 	syncOffset = new QSpinBox();
-	mixer1 = new QCheckBox();
-	mixer2 = new QCheckBox();
-	mixer3 = new QCheckBox();
-	mixer4 = new QCheckBox();
-	mixer5 = new QCheckBox();
-	mixer6 = new QCheckBox();
+	mixer1 = new TrackToggle(1);
+	mixer2 = new TrackToggle(2);
+	mixer3 = new TrackToggle(3);
+	mixer4 = new TrackToggle(4);
+	mixer5 = new TrackToggle(5);
+	mixer6 = new TrackToggle(6);
 
 	OBSBasic *main = OBSBasic::Get();
 
@@ -105,6 +170,7 @@ OBSAdvAudioCtrl::OBSAdvAudioCtrl(QGridLayout *, obs_source_t *source_) : source(
 
 	hlayout = new QHBoxLayout();
 	hlayout->setContentsMargins(0, 0, 0, 0);
+	hlayout->setSpacing(8);
 	mixerContainer->setLayout(hlayout);
 	hlayout = new QHBoxLayout();
 	hlayout->setContentsMargins(0, 0, 0, 0);
@@ -126,7 +192,7 @@ OBSAdvAudioCtrl::OBSAdvAudioCtrl(QGridLayout *, obs_source_t *source_) : source(
 	bool isActive = obs_source_active(source) && obs_source_audio_active(source);
 	active->setText(isActive ? QTStr("Basic.Stats.Status.Active") : QTStr("Basic.Stats.Status.Inactive"));
 	if (isActive) {
-		setClasses(active, "text-danger");
+		setClasses(active, "text-monitor");
 	}
 	active->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
 
@@ -197,7 +263,6 @@ OBSAdvAudioCtrl::OBSAdvAudioCtrl(QGridLayout *, obs_source_t *source_) : source(
 	for (int i = 0; i < MAX_AUDIO_MIXES; i++) {
 		mixerBoxes[i]->setToolTip(trackLabels[i]);
 		mixerBoxes[i]->setAccessibleName(getDefaultTrackLabelForIndex(i));
-		mixerBoxes[i]->setText(QString::number(i + 1));
 		mixerBoxes[i]->setChecked(mixers & (1 << i));
 	}
 
@@ -338,7 +403,7 @@ void OBSAdvAudioCtrl::SourceActiveChanged(bool isActive)
 {
 	if (isActive && obs_source_audio_active(source)) {
 		active->setText(QTStr("Basic.Stats.Status.Active"));
-		setClasses(active, "text-danger");
+		setClasses(active, "text-monitor");
 	} else {
 		active->setText(QTStr("Basic.Stats.Status.Inactive"));
 		setClasses(active, "");
