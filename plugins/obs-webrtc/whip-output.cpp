@@ -62,6 +62,12 @@ bool WHIPOutput::Start()
 {
 	std::lock_guard<std::mutex> l(start_stop_mutex);
 
+	if (start_stop_thread.joinable()) {
+		start_stop_thread.join();
+	}
+
+	videoLayerStates.clear();
+
 	for (uint32_t idx = 0; idx < MAX_OUTPUT_VIDEO_ENCODERS; idx++) {
 		auto encoder = obs_output_get_video_encoder2(output, idx);
 		if (encoder == nullptr) {
@@ -82,9 +88,6 @@ bool WHIPOutput::Start()
 		return false;
 	}
 
-	if (start_stop_thread.joinable()) {
-		start_stop_thread.join();
-	}
 	start_stop_thread = std::thread(&WHIPOutput::StartThread, this);
 
 	return true;
