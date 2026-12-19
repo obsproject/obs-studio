@@ -24,6 +24,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include "ffmpeg-mux.h"
 
 #include <util/threading.h>
@@ -860,6 +861,18 @@ static int ffmpeg_mux_write_av_buffer(void *opaque, const uint8_t *buf, int buf_
 	return buf_size;
 }
 
+static void set_creation_time(struct ffmpeg_mux *ffm)
+{
+	char timestamp[32];
+	time_t now = time(NULL);
+	struct tm *utc = gmtime(&now);
+
+	if (!utc || !strftime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%SZ", utc))
+		return;
+
+	av_dict_set(&ffm->output->metadata, "creation_time", timestamp, 0);
+}
+
 static inline int open_output_file(struct ffmpeg_mux *ffm)
 {
 	const AVOutputFormat *format = ffm->output->oformat;
@@ -925,6 +938,8 @@ static inline int open_output_file(struct ffmpeg_mux *ffm)
 
 		printf("\n");
 	}
+
+	set_creation_time(ffm);
 
 	ret = avformat_write_header(ffm->output, &dict);
 	if (ret < 0) {
