@@ -332,7 +332,7 @@ VertInOut main(VertInOut vert_in) \
 #define NV12_CX 128
 #define NV12_CY 128
 
-bool gs_device::HasBadNV12Output()
+bool gs_device::checkNV12Output()
 try {
 	vec3 points[4];
 	vec3_set(&points[0], -1.0f, -1.0f, 0.0f);
@@ -404,13 +404,13 @@ try {
 		blog(LOG_WARNING, "Bad NV12 texture handling detected!  "
 				  "Disabling NV12 texture support.");
 	}
-	return bad_driver;
+	return !bad_driver;
 
 } catch (const HRError &error) {
-	blog(LOG_WARNING, "HasBadNV12Output failed: %s (%08lX)", error.str, error.hr);
+	blog(LOG_WARNING, "checkNV12Output failed: %s (%08lX)", error.str, error.hr);
 	return false;
 } catch (const char *error) {
-	blog(LOG_WARNING, "HasBadNV12Output failed: %s", error);
+	blog(LOG_WARNING, "checkNV12Output failed: %s", error);
 	return false;
 }
 
@@ -683,7 +683,7 @@ void gs_device::InitDevice(uint32_t adapterIdx)
 		return;
 	}
 
-	nv12Supported = CheckFormat(device, DXGI_FORMAT_NV12) && !HasBadNV12Output();
+	nv12Supported = CheckFormat(device, DXGI_FORMAT_NV12) && checkNV12Output();
 	p010Supported = nv12Supported && CheckFormat(device, DXGI_FORMAT_P010);
 
 	fastClearSupported = FastClearSupported(desc.VendorId, driverVersion);
