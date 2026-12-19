@@ -205,6 +205,18 @@ void OBSRemux::beginRemux()
 	bool proceedWithRemux = true;
 	QFileInfoList overwriteFiles = queueModel->checkForOverwrites();
 
+	QFileInfoList conflictingTargets = queueModel->checkForFileConflicts();
+	if (!conflictingTargets.empty()) {
+		QString message = QTStr("Remux.DuplicateTargets");
+		message += "\n\n";
+		for (const QFileInfo &fileInfo : conflictingTargets) {
+			message += fileInfo.absoluteFilePath() + "\n";
+		}
+
+		OBSMessageBox::information(this, QTStr("Remux.DuplicateTargetsTitle"), message);
+		return;
+	}
+
 	if (!overwriteFiles.empty()) {
 		QString message = QTStr("Remux.FileExists");
 		message += "\n\n";
