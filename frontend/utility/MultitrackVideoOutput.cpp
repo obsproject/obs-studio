@@ -365,15 +365,22 @@ void MultitrackVideoOutput::PrepareStreaming(
 	std::optional<GoLiveApi::Config> go_live_config;
 	std::optional<GoLiveApi::Config> custom;
 	bool is_custom_config = custom_config.has_value();
-	auto auto_config_url = MultitrackVideoAutoConfigURL(service);
+	const bool is_custom_rtmp_service = obs_service_get_id(service) == kCustomRtmpIdentifier;
 
 	OBSDataAutoRelease service_settings = obs_service_get_settings(service);
+	QString auto_config_url;
+	if (!is_custom_rtmp_service) {
+		auto_config_url = MultitrackVideoAutoConfigURL(service);
+	} else if (!is_custom_config) {
+		const char *url = obs_data_get_string(service_settings, "multitrack_video_configuration_url");
+		auto_config_url = QString::fromUtf8(url).trimmed();
+	}
 	auto multitrack_video_name = QTStr("Basic.Settings.Stream.MultitrackVideoLabel");
 	if (obs_data_has_user_value(service_settings, "multitrack_video_name")) {
 		multitrack_video_name = obs_data_get_string(service_settings, "multitrack_video_name");
 	}
 
-	auto auto_config_url_data = auto_config_url.toUtf8();
+	auto auto_config_url_data = is_custom_rtmp_service ? QByteArrayLiteral("(custom)") : auto_config_url.toUtf8();
 
 	std::vector<OBSCanvasAutoRelease> canvases;
 
@@ -418,17 +425,18 @@ void MultitrackVideoOutput::PrepareStreaming(
 	     rtmp_url.has_value() ? rtmp_url->c_str() : "",
 	     vod_track_info_storage->array ? vod_track_info_storage->array : "No", canvasNames.c_str());
 
-	// This will crash if serviceId is a nullptr. Deliberately unhandled because that would constitute a critical
-	// application state error.
-	const char *serviceId = obs_service_get_id(service);
-	std::string_view serviceIdString{serviceId};
+	if (!is_custom_rtmp_service || !is_custom_config) {
+		if (!auto_config_url.isEmpty()) {
+			if (is_custom_rtmp_service) {
+				const QUrl url(auto_config_url, QUrl::StrictMode);
+				if (!url.isValid() || url.host().isEmpty() ||
+				    (url.scheme() != "https" && url.scheme() != "http")) {
+					throw MultitrackVideoError::warning(
+						QTStr("FailedToStartStream.InvalidCustomConfigURL"));
+				}
+				auto_config_url = QString::fromLatin1(url.toEncoded(QUrl::RemoveFragment));
+			}
 
-	bool isCustomRtmpService = (serviceIdString == kCustomRtmpIdentifier);
-	bool hasAutoConfigUrl = !auto_config_url.isEmpty();
-	bool hasCustomConfig = custom_config.has_value();
-
-	if (!isCustomRtmpService) {
-		if (hasAutoConfigUrl) {
 			auto go_live_post = constructGoLivePost(stream_key, maximum_aggregate_bitrate,
 								maximum_video_tracks, vod_track_mixer.has_value(),
 								canvases);
@@ -442,7 +450,7 @@ void MultitrackVideoOutput::PrepareStreaming(
 			}
 		}
 	} else {
-		if (hasCustomConfig) {
+		if (!QString::fromStdString(*custom_config).trimmed().isEmpty()) {
 			GoLiveApi::Config parsed_custom;
 			try {
 				parsed_custom = nlohmann::json::parse(*custom_config);
@@ -459,6 +467,9 @@ void MultitrackVideoOutput::PrepareStreaming(
 	}
 
 	if (!(go_live_config || custom)) {
+		if (is_custom_rtmp_service) {
+			throw MultitrackVideoError::warning(QTStr("FailedToStartStream.MissingCustomMultitrackConfig"));
+		}
 		blog(LOG_ERROR, "MultitrackVideoOutput: no config set, this should never happen");
 		throw MultitrackVideoError::warning(QTStr("FailedToStartStream.NoConfigSupplied"));
 	}
