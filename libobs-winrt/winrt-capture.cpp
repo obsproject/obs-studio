@@ -31,6 +31,25 @@ try {
 	return false;
 }
 
+static void
+winrt_capture_enable_secondary_windows(const winrt::Windows::Graphics::Capture::GraphicsCaptureSession &session,
+				       HWND window)
+{
+#if defined(NTDDI_WIN11_GE)
+	try {
+		if (window && winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(
+				      L"Windows.Graphics.Capture.GraphicsCaptureSession", L"IncludeSecondaryWindows")) {
+			session.IncludeSecondaryWindows(true);
+		}
+	} catch (const winrt::hresult_error &err) {
+		blog(LOG_ERROR, "winrt_capture_enable_secondary_windows (0x%08X): %s", err.code().value,
+		     winrt::to_string(err.message()).c_str());
+	} catch (...) {
+		blog(LOG_ERROR, "winrt_capture_enable_secondary_windows (0x%08X)", winrt::to_hresult().value);
+	}
+#endif
+}
+
 #ifdef WINRT_MIN_UPDATE_INTERVAL
 static inline winrt::Windows::Foundation::TimeSpan calculate_min_interval()
 {
@@ -330,6 +349,8 @@ static void winrt_capture_device_loss_rebuild(void *device_void, void *data)
 			capture->last_size);
 	const winrt::Windows::Graphics::Capture::GraphicsCaptureSession session = frame_pool.CreateCaptureSession(item);
 
+	winrt_capture_enable_secondary_windows(session, capture->window);
+
 #ifdef WINRT_MIN_UPDATE_INTERVAL
 	bool minUpdateIntervalSupported = winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(
 		L"Windows.Graphics.Capture.GraphicsCaptureSession", L"MinUpdateInterval");
@@ -408,6 +429,8 @@ try {
 		winrt::Windows::Graphics::Capture::Direct3D11CaptureFramePool::Create(
 			device, static_cast<winrt::Windows::Graphics::DirectX::DirectXPixelFormat>(format), 2, size);
 	const winrt::Windows::Graphics::Capture::GraphicsCaptureSession session = frame_pool.CreateCaptureSession(item);
+
+	winrt_capture_enable_secondary_windows(session, window);
 
 #ifdef WINRT_MIN_UPDATE_INTERVAL
 	if (winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(
