@@ -14,7 +14,7 @@ Initialization, Shutdown, and Information
 .. function:: bool obs_startup(const char *locale, const char *module_config_path, profiler_name_store_t *store)
 
    Initializes the OBS core context.
-  
+
    :param  locale:             The locale to use for modules
                                (E.G. "en-US")
    :param  module_config_path: Path to module config storage directory
@@ -53,7 +53,7 @@ Initialization, Shutdown, and Information
 
    Sets a new locale to use for modules.  This will call
    :c:func:`obs_module_set_locale()` for each module with the new locale.
-  
+
    :param  locale: The locale to use for modules
 
 ---------------------
@@ -76,7 +76,7 @@ Initialization, Shutdown, and Information
 .. function:: int obs_reset_video(struct obs_video_info *ovi)
 
    Sets base video output base resolution/fps/format.
-  
+
    Note: This data cannot be changed if an output is currently active.
 
    Note: The graphics module cannot be changed without fully destroying
@@ -100,26 +100,26 @@ Initialization, Shutdown, and Information
             * Graphics module to use (usually "libobs-opengl" or "libobs-d3d11")
             */
            const char          *graphics_module;
-   
+
            uint32_t            fps_num;       /**< Output FPS numerator */
            uint32_t            fps_den;       /**< Output FPS denominator */
-   
+
            uint32_t            base_width;    /**< Base compositing width */
            uint32_t            base_height;   /**< Base compositing height */
-   
+
            uint32_t            output_width;  /**< Output width */
            uint32_t            output_height; /**< Output height */
            enum video_format   output_format; /**< Output format */
-   
+
            /** Video adapter index to use (NOTE: avoid for optimus laptops) */
            uint32_t            adapter;
-   
+
            /** Use shaders to convert to different color formats */
            bool                gpu_conversion;
-   
+
            enum video_colorspace colorspace;  /**< YUV type (if YUV) */
            enum video_range_type range;       /**< YUV range (if YUV) */
-   
+
            enum obs_scale_type scale_type;    /**< How to scale if scaling */
    };
 
@@ -207,7 +207,7 @@ Initialization, Shutdown, and Information
 .. function:: bool obs_get_audio_info(struct obs_audio_info *oai)
 
    Gets the current audio settings.
-   
+
    :return: *false* if no audio
 
 ---------------------
@@ -225,7 +225,7 @@ Libobs Objects
 .. function:: bool obs_enum_input_types(size_t idx, const char **id)
 
    Enumerates all available inputs source types.
-  
+
    Inputs are general source inputs (such as capture sources, device sources,
    etc).
 
@@ -234,7 +234,7 @@ Libobs Objects
 .. function:: bool obs_enum_filter_types(size_t idx, const char **id)
 
    Enumerates all available filter source types.
-  
+
    Filters are sources that are used to modify the video/audio output of
    other sources.
 
@@ -243,7 +243,7 @@ Libobs Objects
 .. function:: bool obs_enum_transition_types(size_t idx, const char **id)
 
    Enumerates all available transition source types.
-  
+
    Transitions are sources used to transition between two or more other
    sources.
 
@@ -270,10 +270,10 @@ Libobs Objects
 .. function:: void obs_enum_sources(bool (*enum_proc)(void*, obs_source_t*), void *param)
 
    Enumerates all input sources.
-  
+
    Callback function returns true to continue enumeration, or false to end
    enumeration.
-  
+
    Use :c:func:`obs_source_get_ref()` or
    :c:func:`obs_source_get_weak_source()` if you want to retain a
    reference after obs_enum_sources finishes.
@@ -288,14 +288,14 @@ Libobs Objects
    needed as an :c:type:`obs_scene_t`. The order that they are enumerated should
    not be relied on. If one intends to enumerate the scenes in the order
    presented by the OBS Studio Frontend, use :c:func:`obs_frontend_get_scenes()`.
-  
+
    Callback function returns true to continue enumeration, or false to end
    enumeration.
-  
+
    Use :c:func:`obs_source_get_ref()` or
    :c:func:`obs_source_get_weak_source()` if you want to retain a
    reference after obs_enum_scenes finishes.
- 
+
 ---------------------
 
 .. function:: void obs_enum_outputs(bool (*enum_proc)(void*, obs_output_t*), void *param)
@@ -340,7 +340,7 @@ Libobs Objects
 .. function:: obs_source_t *obs_get_source_by_name(const char *name)
 
    Gets a source by its name.
-  
+
    Increments the source reference counter, use
    :c:func:`obs_source_release()` to release it when complete.
 
@@ -349,7 +349,7 @@ Libobs Objects
 .. function:: obs_source_t *obs_get_source_by_uuid(const char *uuid)
 
    Gets a source by its UUID.
-  
+
    Increments the source reference counter, use
    :c:func:`obs_source_release()` to release it when complete.
 
@@ -360,7 +360,7 @@ Libobs Objects
 .. function:: obs_source_t *obs_get_transition_by_name(const char *name)
 
    Gets a transition by its name.
-  
+
    Increments the source reference counter, use
    :c:func:`obs_source_release()` to release it when complete.
 
@@ -386,7 +386,7 @@ Libobs Objects
 .. function:: obs_scene_t *obs_get_scene_by_name(const char *name)
 
    Gets a scene by its name.
-  
+
    Increments the scene reference counter, use
    :c:func:`obs_scene_release()` to release it when complete.
 
@@ -422,7 +422,7 @@ Libobs Objects
 .. function:: obs_canvas_t *obs_get_canvas_by_name(const char *name)
 
    Get a canvas by its name.
-   
+
    Increments the canvas reference counter, use
    :c:func:`obs_canvas_release()` to release it when complete.
 
@@ -655,7 +655,7 @@ Core OBS Signals
 ----------------
 
 Use :c:func:`signal_handler_connect()` to connect callbacks to the following
-core OBS signals:
+global core OBS signals:
 
 **source_create** (ptr source)
 
@@ -795,7 +795,7 @@ Displays
 
    Adds a new window display linked to the main render pipeline.  This creates
    a new swap chain which updates every frame.
-  
+
    *(Important note: do not use more than one display widget within the
    hierarchy of the same base window; this will cause presentation
    stalls on macOS.)*
@@ -816,7 +816,7 @@ Displays
            GS_RGBA32F,
            [...]
    };
-   
+
    enum gs_zstencil_format {
            GS_ZS_NONE,
            GS_Z16,
@@ -824,7 +824,7 @@ Displays
            GS_Z32F,
            GS_Z32F_S8X24
    };
-   
+
    struct gs_window {
    #if defined(_WIN32)
            void                    *hwnd;
@@ -835,7 +835,7 @@ Displays
            void                    *display;
    #endif
    };
-   
+
    struct gs_init_data {
            struct gs_window        window;
            uint32_t                cx, cy;
@@ -863,7 +863,7 @@ Displays
 
    Adds a draw callback for a display context, which will be called
    whenever the display is rendered.
-  
+
    :param  display: The display context
    :param  draw:    The draw callback which is called each time a frame
                     updates

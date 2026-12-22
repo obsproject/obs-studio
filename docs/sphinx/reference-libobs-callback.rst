@@ -62,7 +62,7 @@ handlers or to procedure handlers.
 
 .. function:: void calldata_set_ptr(calldata_t *data, const char *name, void *ptr)
 
-   Sets a pointer parameter. This does not have to be a pointer to a pointer.
+   Sets a pointer parameter.
 
    :param data: Calldata structure
    :param name: Parameter name
@@ -146,57 +146,56 @@ handlers or to procedure handlers.
 
 .. function:: bool calldata_get_int(const calldata_t *data, const char *name, long long *val)
 
-   Gets an integer parameter. See :c:func:`calldata_int` for a simpler call.
+   Gets an integer parameter. See also :c:func:`calldata_int`.
 
    :param data: Calldata structure
    :param name: Parameter name
    :param val:  Pointer to an integer receiving the parameter
-   :return:     ``true`` if the stored value is successfully cast
+   :return:     ``true`` on success, ``false`` otherwise
 
 ---------------------
 
 .. function:: bool calldata_get_float(const calldata_t *data, const char *name, double *val)
 
-   Gets a floating point parameter. See :c:func:`calldata_float` for a simpler
-   call.
+   Gets a floating point parameter. See also :c:func:`calldata_float`.
 
    :param data: Calldata structure
    :param name: Parameter name
    :param val:  Pointer to a floating point receiving the parameter
-   :return:     ``true`` if the stored value is successfully cast
+   :return:     ``true`` on success, ``false`` otherwise
 
 ---------------------
 
 .. function:: bool calldata_get_bool(const calldata_t *data, const char *name, bool *val)
 
-   Gets a boolean parameter. See :c:func:`calldata_bool` for a simpler call.
+   Gets a boolean parameter. See also :c:func:`calldata_bool`.
 
    :param data: Calldata structure
    :param name: Parameter name
    :param val:  Pointer to a boolean receiving the parameter
-   :return:     ``true`` if the stored value is successfully cast
+   :return:     ``true`` on success, ``false`` otherwise
 
 ---------------------
 
 .. function:: bool calldata_get_ptr(const calldata_t *data, const char *name, void *p_ptr)
 
-   Gets a pointer parameter. See :c:func:`calldata_ptr` for a simpler call.
+   Gets a pointer parameter. See also :c:func:`calldata_ptr`.
 
    :param data:   Calldata structure
    :param name:   Parameter name
    :param p_ptr:  Pointer to a pointer receiving the parameter
-   :return:       ``true`` if the stored value is successfully cast
+   :return:       ``true`` on success, ``false`` otherwise
 
 ---------------------
 
 .. function:: bool calldata_get_string(const calldata_t *data, const char *name, const char **str)
 
-   Gets a string parameter. See :c:func:`calldata_string` for a simpler call.
+   Gets a string parameter. See also :c:func:`calldata_string`.
 
    :param data: Calldata structure
    :param name: Parameter name
    :param str:  Pointer to a string receiving the parameter
-   :return:     ``true`` if the stored value is successfully cast
+   :return:     ``true`` on success, ``false`` otherwise
 
 ---------------------
 
@@ -209,7 +208,7 @@ handlers or to procedure handlers.
    :param name: Parameter name
    :param out:  Pointer receiving the parameter
    :param size: Size of the parameter type
-   :return:     ``true`` if the stored value has the correct size
+   :return:     ``true`` on success, ``false`` otherwise
 
 ---------------------
 
@@ -325,39 +324,23 @@ Signals are used for all event-based callbacks.
 
    For scripting, use :py:func:`signal_handler_connect`.
 
-   Example connecting to ``rename`` signal from :ref:`source_signal_handler_reference`,
-   declared as ``void rename(ptr source, string new_name, string prev_name)``:
+   Example connecting to ``rename`` signal from :ref:`source_signal_handler_reference`:
 
    .. code:: cpp
 
-      /* Sample source data */
-      struct my_source {
-              obs_source_t *source;
-              char *prev_name;
-              ...
-      };
+      obs_source_t *source = ...;
 
       void rename_cb(void *data, calldata_t *cd) {
-              struct my_source *ms = data;
               obs_source_t *source = calldata_ptr(cd, "source");
-              /* We could also just access the source from our source data */
-              source = ms->source;
               const char *new_name = calldata_string(cd, "new_name");
               const char *prev_name = calldata_string(cd, "prev_name");
 
               /* Do processing here */
-
-              /* `prev_name` will be freed after the callback, so if we want a
-               * reference to it after the callback, we must duplicate it.
-               */
-              bfree(ms->prev_name);
-              ms->prev_name = bstrdup(prev_name);
+              /* Keep in mind that any pointers from ``cd`` are only valid in the scope of the callback */
       }
 
-      /* Assuming `ms` already contains our source data */
-      struct my_source *ms;
-      signal_handler_t *sh = obs_source_get_signal_handler(ms->source);
-      signal_handler_connect(sh, "rename", rename_cb, ms);
+      signal_handler_t *sh = obs_source_get_signal_handler(source);
+      signal_handler_connect(sh, "rename", rename_cb, NULL);
 
 ---------------------
 
@@ -460,10 +443,7 @@ direct access to declarations or callback pointers.
 .. function:: void proc_handler_add(proc_handler_t *handler, const char *decl_string, proc_handler_proc_t proc, void *data)
 
    Adds a procedure to a procedure handler. Will fail if the declaration string
-   has invalid syntax or a procedure with the same name was already added. Other
-   than the function identifier, the ``decl_string`` is mostly for
-   documentation, as libobs does not strictly enforce how the parameters are
-   handled.
+   has invalid syntax or a procedure with the same name was already added.
 
    :param handler:     Procedure handler object
    :param decl_string: C-style function declaration string of the procedure. The
@@ -480,24 +460,16 @@ direct access to declarations or callback pointers.
 
    .. code:: cpp
 
-      /* Sample source data */
-      struct my_source {
-              obs_source_t *source;
-              bool active;
-              ...
-      };
+      obs_source_t *source = ...;
 
       static void proc_activate(void *data, calldata_t *cd)
       {
-              struct my_source *ms = data;
-              ms->active = calldata_bool(cd, "active");
+              bool active = calldata_bool(cd, "active");
+              /* Do processing here */
       }
 
-      /* Assuming `ms` already contains our source data */
-      struct my_source *ms;
-      proc_handler_t *ph = obs_source_get_proc_handler(ms->source);
-      proc_handler_add(ph, "void activate(bool active)",
-              proc_activate, ms);
+      proc_handler_t *ph = obs_source_get_proc_handler(source);
+      proc_handler_add(ph, "void activate(bool active)", proc_activate, NULL);
 
 ---------------------
 
