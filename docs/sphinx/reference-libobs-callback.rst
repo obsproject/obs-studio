@@ -254,9 +254,7 @@ Signals are used for all event-based callbacks.
 .. function:: bool signal_handler_add(signal_handler_t *handler, const char *signal_decl)
 
    Adds a signal to a signal handler. Will fail if the declaration string has
-   invalid syntax or a signal with the same name was already added. Other than
-   the function identifier, the ``decl_string`` is mostly for documentation, as
-   libobs does not strictly enforce how the parameters are handled.
+   invalid syntax or a signal with the same name was already added.
 
    :param handler:     Signal handler object
    :param signal_decl: C-style function declaration string of the signal. The
