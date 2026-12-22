@@ -1833,6 +1833,7 @@ void OBSBasic::closeWindow()
 	blog(LOG_INFO, SHUTDOWN_SEPARATOR);
 
 	isClosing_ = true;
+	restartingVCam = false;
 
 	/* While closing, a resize event to OBSQTDisplay could be triggered.
 	 * The graphics thread on macOS dispatches a lambda function to be
