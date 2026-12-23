@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 struct bitstream_reader {
-	uint8_t pos;
+	size_t pos;
 	uint8_t subPos;
 	uint8_t *buf;
 	size_t len;

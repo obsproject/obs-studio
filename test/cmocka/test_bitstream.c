@@ -1,6 +1,7 @@
 #include <stdarg.h>
 #include <stddef.h>
 #include <setjmp.h>
+#include <string.h>
 #include <cmocka.h>
 
 #include <util/bitstream.h>
@@ -26,10 +27,38 @@ static void bitstream_test(void **state)
 	assert_int_equal(bitstream_reader_r8(&reader), 0);
 }
 
+static void bitstream_large_buffer_test(void **state)
+{
+	UNUSED_PARAMETER(state);
+
+	/* Buffers larger than 255 bytes must still be read sequentially and
+	 * must still report the end of the buffer. */
+	struct bitstream_reader reader;
+	uint8_t data[300];
+
+	memset(data, 0xAA, 256);
+	memset(data + 256, 0xFF, sizeof(data) - 256);
+
+	bitstream_reader_init(&reader, data, sizeof(data));
+
+	for (size_t i = 0; i < 256; i++)
+		assert_int_equal(bitstream_reader_r8(&reader), 0xAA);
+
+	/* reading must continue past byte 255 instead of wrapping around */
+	assert_int_equal(bitstream_reader_r8(&reader), 0xFF);
+
+	for (size_t i = 257; i < sizeof(data); i++)
+		assert_int_equal(bitstream_reader_r8(&reader), 0xFF);
+
+	/* test reached end */
+	assert_int_equal(bitstream_reader_r8(&reader), 0);
+}
+
 int main()
 {
 	const struct CMUnitTest tests[] = {
 		cmocka_unit_test(bitstream_test),
+		cmocka_unit_test(bitstream_large_buffer_test),
 	};
 
 	return cmocka_run_group_tests(tests, NULL, NULL);
