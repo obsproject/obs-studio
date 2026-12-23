@@ -225,7 +225,7 @@ bool bounds_intersection_line(const struct bounds *b, const struct vec3 *p1, con
 	return true;
 }
 
-bool bounds_plane_test(const struct bounds *b, const struct plane *p)
+int bounds_plane_test(const struct bounds *b, const struct plane *p)
 {
 	struct vec3 vmin, vmax;
 	int i;

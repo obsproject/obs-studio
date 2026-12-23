@@ -68,7 +68,10 @@ EXPORT void bounds_transform3x4(struct bounds *dst, const struct bounds *b, cons
 EXPORT bool bounds_intersection_ray(const struct bounds *b, const struct vec3 *orig, const struct vec3 *dir, float *t);
 EXPORT bool bounds_intersection_line(const struct bounds *b, const struct vec3 *p1, const struct vec3 *p2, float *t);
 
-EXPORT bool bounds_plane_test(const struct bounds *b, const struct plane *p);
+/**
+ * Returns BOUNDS_OUTSIDE, BOUNDS_PARTIAL, or BOUNDS_INSIDE.
+ */
+EXPORT int bounds_plane_test(const struct bounds *b, const struct plane *p);
 EXPORT bool bounds_under_plane(const struct bounds *b, const struct plane *p);
 
 static inline bool bounds_inside(const struct bounds *b, const struct bounds *test)
