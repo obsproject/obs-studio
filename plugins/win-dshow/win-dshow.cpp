@@ -15,9 +15,11 @@
 #include "encode-dstr.hpp"
 
 #include <algorithm>
+#include <climits>
 #include <limits>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 /*
@@ -52,6 +54,7 @@ using namespace DShow;
 #define DEACTIVATE_WNS    "deactivate_when_not_showing"
 #define AUTOROTATION      "autorotation"
 #define HW_DECODE         "hw_decode"
+#define VIDEO_PROPERTIES  "video_device_controls"
 
 #define TEXT_INPUT_NAME     obs_module_text("VideoCaptureDevice")
 #define TEXT_DEVICE         obs_module_text("Device")
@@ -220,6 +223,8 @@ struct DShowInput {
 	CriticalSection mutex;
 	vector<Action> actions;
 
+	OBSDataAutoRelease videoProperties;
+
 	inline void QueueAction(Action action)
 	{
 		CriticalScope scope(mutex);
@@ -254,6 +259,8 @@ struct DShowInput {
 		if (!activated_event) {
 			throw "Failed to create activated_event";
 		}
+
+		videoProperties = obs_data_get_obj(settings, VIDEO_PROPERTIES);
 
 		thread = CreateThread(nullptr, 0, DShowThread, this, 0, nullptr);
 		if (!thread) {
@@ -297,6 +304,7 @@ struct DShowInput {
 
 	bool UpdateVideoConfig(obs_data_t *settings);
 	bool UpdateAudioConfig(obs_data_t *settings);
+	void UpdateVideoProperties(bool restore);
 	void SetActive(bool active);
 	inline enum video_colorspace GetColorSpace(obs_data_t *settings) const;
 	inline enum video_range_type GetColorRange(obs_data_t *settings) const;
@@ -377,6 +385,7 @@ void DShowInput::DShowLoop()
 
 		case Action::ConfigVideo:
 			device.OpenDialog(nullptr, DialogType::ConfigVideo);
+			UpdateVideoProperties(false);
 			break;
 
 		case Action::ConfigAudio:
@@ -1135,6 +1144,64 @@ inline enum video_range_type DShowInput::GetColorRange(obs_data_t *settings) con
 	return VIDEO_RANGE_DEFAULT;
 }
 
+static bool ReadVideoPropertyValue(obs_data_t *data, const char *name, long &value)
+{
+	obs_data_item_t *item = obs_data_item_byname(data, name);
+	const bool integer = obs_data_item_numtype(item) == OBS_DATA_NUM_INT;
+	const long long number = integer ? obs_data_item_get_int(item) : 0;
+	obs_data_item_release(&item);
+	if (!integer || !between(LONG_MIN, number, LONG_MAX)) {
+		return false;
+	}
+	value = static_cast<long>(number);
+	return true;
+}
+
+void DShowInput::UpdateVideoProperties(bool restore)
+{
+	if (videoConfig.path.empty()) {
+		return;
+	}
+
+	DStr deviceId;
+	EncodeDeviceId(deviceId, videoConfig.name.c_str(), videoConfig.path.c_str());
+	const bool sameDevice = strcmp(deviceId, obs_data_get_string(videoProperties, "device_id")) == 0;
+	OBSDataAutoRelease snapshot;
+
+	const bool success = device.UpdateVideoProperties([&](VideoProperty &property) {
+		const bool cameraControl = property.type == VideoPropertyType::CameraControl;
+		const string key = (cameraControl ? "CameraControl." : "VideoProcAmp.") + to_string(property.id);
+
+		if (restore && sameDevice) {
+			OBSDataAutoRelease item = obs_data_get_obj(videoProperties, key.c_str());
+			return ReadVideoPropertyValue(item, "val", property.value) &&
+			       ReadVideoPropertyValue(item, "flags", property.flags);
+		}
+
+		if (!snapshot) {
+			snapshot = obs_data_create();
+			if (sameDevice) {
+				obs_data_apply(snapshot, videoProperties);
+			}
+			obs_data_set_string(snapshot, "device_id", deviceId);
+		}
+
+		OBSDataAutoRelease item = obs_data_create();
+		obs_data_set_int(item, "val", property.value);
+		obs_data_set_int(item, "flags", property.flags);
+		obs_data_set_obj(snapshot, key.c_str(), item);
+		return false;
+	});
+
+	if (snapshot) {
+		CriticalScope scope(mutex);
+		videoProperties = std::move(snapshot);
+	} else if (restore && !success) {
+		blog(LOG_WARNING, "%s: Some saved video device controls could not be restored",
+		     obs_source_get_name(source));
+	}
+}
+
 inline bool DShowInput::Activate(obs_data_t *settings)
 {
 	if (!device.ResetGraph()) {
@@ -1162,6 +1229,8 @@ inline bool DShowInput::Activate(obs_data_t *settings)
 	if (device.Start() != Result::Success) {
 		return false;
 	}
+
+	UpdateVideoProperties(true);
 
 	cs = GetColorSpace(settings);
 	const enum video_range_type range = GetColorRange(settings);
@@ -1242,6 +1311,15 @@ static void UpdateDShowInput(void *data, obs_data_t *settings)
 	DShowInput *input = reinterpret_cast<DShowInput *>(data);
 	if (input->active) {
 		input->QueueActivate(settings);
+	}
+}
+
+static void SaveDShowInput(void *data, obs_data_t *settings)
+{
+	DShowInput *input = reinterpret_cast<DShowInput *>(data);
+	CriticalScope scope(input->mutex);
+	if (input->videoProperties) {
+		obs_data_set_obj(settings, VIDEO_PROPERTIES, input->videoProperties);
 	}
 }
 
@@ -2104,6 +2182,7 @@ void RegisterDShowSource()
 	info.update = UpdateDShowInput;
 	info.get_defaults = GetDShowDefaults;
 	info.get_properties = GetDShowProperties;
+	info.save = SaveDShowInput;
 	info.icon_type = OBS_ICON_TYPE_CAMERA;
 	obs_register_source(&info);
 }
