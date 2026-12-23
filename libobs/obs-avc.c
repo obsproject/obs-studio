@@ -170,6 +170,13 @@ static inline uint8_t get_ue_golomb(struct bitstream_reader *gb)
 	while (i < 32 && !bitstream_reader_read_bits(gb, 1))
 		i++;
 
+	/* A code with 32 or more leading zero bits is not a valid Exp-Golomb
+	 * code, and shifting by 32 would be undefined behaviour. The reader
+	 * also returns zero bits once the buffer is exhausted, so this is the
+	 * case that a truncated SPS runs into. */
+	if (i == 32)
+		return 0;
+
 	return bitstream_reader_read_bits(gb, i) + (1 << i) - 1;
 }
 
