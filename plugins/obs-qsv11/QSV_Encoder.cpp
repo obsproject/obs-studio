@@ -199,11 +199,12 @@ int qsv_encoder_encode_tex(qsv_t *pContext, uint64_t ts, void *tex, uint64_t loc
 int qsv_encoder_close(qsv_t *pContext)
 {
 	QSV_Encoder_Internal *pEncoder = (QSV_Encoder_Internal *)pContext;
-	delete pEncoder;
 
 	if (pEncoder) {
 		is_active.store(false);
 	}
+
+	delete pEncoder;
 
 	return 0;
 }
