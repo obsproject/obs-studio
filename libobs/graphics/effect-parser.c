@@ -1209,21 +1209,21 @@ static void debug_get_default_value(struct gs_effect_param *param, char *buffer,
 
 	switch (param->type) {
 	case GS_SHADER_PARAM_STRING:
-		snprintf(buffer, buf_size, "'%.*s'", param->default_val.num, param->default_val.array);
+		snprintf(buffer, buf_size, "'%.*s'", (int)param->default_val.num, param->default_val.array);
 		break;
 	case GS_SHADER_PARAM_INT:
-		snprintf(buffer, buf_size, "%ld", *(int *)(param->default_val.array + 0));
+		snprintf(buffer, buf_size, "%d", *(int *)(param->default_val.array + 0));
 		break;
 	case GS_SHADER_PARAM_INT2:
-		snprintf(buffer, buf_size, "%ld,%ld", *(int *)(param->default_val.array + 0),
+		snprintf(buffer, buf_size, "%d,%d", *(int *)(param->default_val.array + 0),
 			 *(int *)(param->default_val.array + 4));
 		break;
 	case GS_SHADER_PARAM_INT3:
-		snprintf(buffer, buf_size, "%ld,%ld,%ld", *(int *)(param->default_val.array + 0),
+		snprintf(buffer, buf_size, "%d,%d,%d", *(int *)(param->default_val.array + 0),
 			 *(int *)(param->default_val.array + 4), *(int *)(param->default_val.array + 8));
 		break;
 	case GS_SHADER_PARAM_INT4:
-		snprintf(buffer, buf_size, "%ld,%ld,%ld,%ld", *(int *)(param->default_val.array + 0),
+		snprintf(buffer, buf_size, "%d,%d,%d,%d", *(int *)(param->default_val.array + 0),
 			 *(int *)(param->default_val.array + 4), *(int *)(param->default_val.array + 8),
 			 *(int *)(param->default_val.array + 12));
 		break;
