@@ -12,7 +12,7 @@
 
 #include "dxgi-helpers.hpp"
 
-#define MAX_BACKBUFFERS 8
+#define MAX_BACKBUFFERS DXGI_MAX_SWAP_CHAIN_BUFFERS
 
 typedef HRESULT(STDMETHODCALLTYPE *PFN_ExecuteCommandLists)(ID3D12CommandQueue *, UINT, ID3D12CommandList *const *);
 
