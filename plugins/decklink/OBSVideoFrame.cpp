@@ -12,7 +12,7 @@ OBSVideoFrame::OBSVideoFrame(long width, long height, BMDPixelFormat pixelFormat
 
 OBSVideoFrame::~OBSVideoFrame()
 {
-	delete this->data;
+	delete[] this->data;
 }
 
 HRESULT OBSVideoFrame::SetFlags(BMDFrameFlags newFlags)
