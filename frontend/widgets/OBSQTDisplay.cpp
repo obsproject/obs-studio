@@ -97,7 +97,9 @@ OBSQTDisplay::OBSQTDisplay(QWidget *parent, Qt::WindowFlags flags) : QWidget(par
 	connect(windowHandle(), &QWindow::visibleChanged, this, windowVisible);
 	connect(windowHandle(), &QWindow::screenChanged, this, screenChanged);
 
-	windowHandle()->installEventFilter(new SurfaceEventFilter(this));
+	auto *filter = new SurfaceEventFilter(this);
+	windowHandle()->installEventFilter(filter);
+	installEventFilter(filter);
 }
 
 QColor OBSQTDisplay::GetDisplayBackgroundColor() const
@@ -185,7 +187,11 @@ void OBSQTDisplay::resizeEvent(QResizeEvent *event)
 	QWidget::resizeEvent(event);
 
 	CreateDisplay();
+	ResizeDisplay();
+}
 
+void OBSQTDisplay::ResizeDisplay()
+{
 	if (isVisible() && display) {
 		QSize size = GetPixelSize(this);
 		obs_display_resize(display, size.width(), size.height());
