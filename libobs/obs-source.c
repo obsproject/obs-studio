@@ -3755,8 +3755,11 @@ static void obs_source_preload_video_internal(obs_source_t *source, const struct
 		return;
 	if (destroying(source))
 		return;
-	if (!frame)
+	if (!frame) {
+		obs_source_frame_destroy(source->async_preload_frame);
+		source->async_preload_frame = NULL;
 		return;
+	}
 
 	if (preload_frame_changed(source, frame)) {
 		obs_source_frame_destroy(source->async_preload_frame);
