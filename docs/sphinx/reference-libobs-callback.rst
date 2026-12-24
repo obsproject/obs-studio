@@ -80,6 +80,18 @@ handlers or to procedure handlers.
 
 ---------------------
 
+.. function:: void calldata_set_data(calldata_t *data, const char *name, const void *in, size_t new_size)
+
+   Sets a parameter with any type. For common parameter types, use the functions
+   above.
+
+   :param data:     Calldata structure
+   :param name:     Parameter name
+   :param in:       Pointer to the value to be stored
+   :param new_size: Size of the value to be stored
+
+---------------------
+
 .. function:: long long calldata_int(const calldata_t *data, const char *name)
 
    Gets an integer parameter.
@@ -132,6 +144,74 @@ handlers or to procedure handlers.
 
 ---------------------
 
+.. function:: bool calldata_get_int(const calldata_t *data, const char *name, long long *val)
+
+   Gets an integer parameter. See also :c:func:`calldata_int`.
+
+   :param data: Calldata structure
+   :param name: Parameter name
+   :param val:  Pointer to an integer receiving the parameter
+   :return:     ``true`` on success, ``false`` otherwise
+
+---------------------
+
+.. function:: bool calldata_get_float(const calldata_t *data, const char *name, double *val)
+
+   Gets a floating point parameter. See also :c:func:`calldata_float`.
+
+   :param data: Calldata structure
+   :param name: Parameter name
+   :param val:  Pointer to a floating point receiving the parameter
+   :return:     ``true`` on success, ``false`` otherwise
+
+---------------------
+
+.. function:: bool calldata_get_bool(const calldata_t *data, const char *name, bool *val)
+
+   Gets a boolean parameter. See also :c:func:`calldata_bool`.
+
+   :param data: Calldata structure
+   :param name: Parameter name
+   :param val:  Pointer to a boolean receiving the parameter
+   :return:     ``true`` on success, ``false`` otherwise
+
+---------------------
+
+.. function:: bool calldata_get_ptr(const calldata_t *data, const char *name, void *p_ptr)
+
+   Gets a pointer parameter. See also :c:func:`calldata_ptr`.
+
+   :param data:   Calldata structure
+   :param name:   Parameter name
+   :param p_ptr:  Pointer to a pointer receiving the parameter
+   :return:       ``true`` on success, ``false`` otherwise
+
+---------------------
+
+.. function:: bool calldata_get_string(const calldata_t *data, const char *name, const char **str)
+
+   Gets a string parameter. See also :c:func:`calldata_string`.
+
+   :param data: Calldata structure
+   :param name: Parameter name
+   :param str:  Pointer to a string receiving the parameter
+   :return:     ``true`` on success, ``false`` otherwise
+
+---------------------
+
+.. function:: bool calldata_get_data(const calldata_t *data, const char *name, void *out, size_t size);
+
+   Gets a parameter of any type. For common parameter types, use the functions
+   above.
+
+   :param data: Calldata structure
+   :param name: Parameter name
+   :param out:  Pointer receiving the parameter
+   :param size: Size of the parameter type
+   :return:     ``true`` on success, ``false`` otherwise
+
+---------------------
+
 
 Signals
 -------
@@ -173,20 +253,59 @@ Signals are used for all event-based callbacks.
 
 .. function:: bool signal_handler_add(signal_handler_t *handler, const char *signal_decl)
 
-   Adds a signal to a signal handler.
+   Adds a signal to a signal handler. Will fail if the declaration string has
+   invalid syntax or a signal with the same name was already added.
 
    :param handler:     Signal handler object
-   :param signal_decl: Signal declaration string
+   :param signal_decl: C-style function declaration string of the signal. The
+                       function identifier dictates the signal name. Parameter
+                       types can be ``int``, ``float``, ``bool``, ``ptr``,
+                       ``string``, which indicates the appropriate calldata
+                       function to get the parameters. May also be preceded by
+                       ``in`` or ``out`` indicating how the parameters are used.
+   :return:            ``true`` if the signal is successfully added.
+
+   Example declaration strings:
+
+   - ``void restart()``
+   - ``void slide_changed(int index, string path)``
+   - ``void current_index(out int current_index)``
+   - ``int current_index()``
+   - ``void toggled()``
+
+   Example code:
+
+   .. code:: cpp
+
+      signal_handler_t *sh = obs_source_get_signal_handler(source);
+      signal_handler_add(sh, "void file_changed(string next_file)");
 
 ---------------------
 
 .. function:: bool signal_handler_add_array(signal_handler_t *handler, const char **signal_decls)
 
-   Adds multiple signals to a signal handler.
+   Adds multiple signals to a signal handler. This will process all signals even
+   if some can not be successfully added.
 
    :param handler:      Signal handler object
    :param signal_decls: An array of signal declaration strings,
                         terminated by *NULL*
+   :return:             ``true`` if all signals are successfully added.
+                        ``false`` if any of the signals can not be added
+
+   Example:
+
+   .. code:: cpp
+
+      static const char *source_signals[] = {
+              "void destroy(ptr source)",
+              "void remove(ptr source)",
+              "void update(ptr source)",
+              NULL,
+      };
+
+      signal_handler_t *sh = obs_source_get_signal_handler(source);
+      signal_handler_add_array(sh, source_signals);
 
 ---------------------
 
@@ -202,6 +321,24 @@ Signals are used for all event-based callbacks.
    :param data:     Private data passed to the callback
 
    For scripting, use :py:func:`signal_handler_connect`.
+
+   Example connecting to ``rename`` signal from :ref:`source_signal_handler_reference`:
+
+   .. code:: cpp
+
+      obs_source_t *source = ...;
+
+      void rename_cb(void *data, calldata_t *cd) {
+              obs_source_t *source = calldata_ptr(cd, "source");
+              const char *new_name = calldata_string(cd, "new_name");
+              const char *prev_name = calldata_string(cd, "prev_name");
+
+              /* Do processing here */
+              /* Keep in mind that any pointers from ``cd`` are only valid in the scope of the callback */
+      }
+
+      signal_handler_t *sh = obs_source_get_signal_handler(source);
+      signal_handler_connect(sh, "rename", rename_cb, NULL);
 
 ---------------------
 
@@ -237,11 +374,27 @@ Signals are used for all event-based callbacks.
 
 .. function:: void signal_handler_signal(signal_handler_t *handler, const char *signal, calldata_t *params)
 
-   Triggers a signal, calling all connected callbacks.
+   Emits a signal, calling all connected callbacks.
 
    :param handler: Signal handler object
-   :param signal:  Name of signal to trigger
+   :param signal:  Name of signal to emit
    :param params:  Parameters to pass to the signal
+
+   Example:
+
+   .. code:: cpp
+
+      obs_source_t *source = obs_get_source_by_name("Image Slideshow Source");
+
+      /* Declaration string: void slide_changed(int index, string path) */
+      calldata_t cd = {0};
+      calldata_set_int(&cd, "index", 1);
+      calldata_set_string(&cd, "path", "path/to/image.png");
+
+      signal_handler_t *sh = obs_source_get_signal_handler(source);
+      signal_handler_signal(sh, "slide_changed", &cd);
+      calldata_free(&cd);
+      obs_source_release(source);
 
 ---------------------
 
@@ -287,12 +440,34 @@ direct access to declarations or callback pointers.
 
 .. function:: void proc_handler_add(proc_handler_t *handler, const char *decl_string, proc_handler_proc_t proc, void *data)
 
-   Adds a procedure to a procedure handler.
+   Adds a procedure to a procedure handler. Will fail if the declaration string
+   has invalid syntax or a procedure with the same name was already added.
 
    :param handler:     Procedure handler object
-   :param decl_string: Procedure declaration string
+   :param decl_string: C-style function declaration string of the procedure. The
+                       function identifier dictates the procedure name.
+                       Parameter types can be ``int``, ``float``, ``bool``,
+                       ``ptr``, ``string``, which indicates the appropriate
+                       calldata function to get the parameters. May also be
+                       preceded by ``in`` or ``out`` indicating how the
+                       parameters are used.
    :param proc:        Procedure callback
    :param data:        Private data to pass to the callback
+
+   Example code:
+
+   .. code:: cpp
+
+      obs_source_t *source = ...;
+
+      static void proc_activate(void *data, calldata_t *cd)
+      {
+              bool active = calldata_bool(cd, "active");
+              /* Do processing here */
+      }
+
+      proc_handler_t *ph = obs_source_get_proc_handler(source);
+      proc_handler_add(ph, "void activate(bool active)", proc_activate, NULL);
 
 ---------------------
 
@@ -303,3 +478,15 @@ direct access to declarations or callback pointers.
    :param handler: Procedure handler object
    :param name:    Name of procedure to call
    :param params:  Calldata structure to pass to the procedure
+   :return:        ``true`` if the procedure exists
+
+   Example:
+
+   .. code:: cpp
+
+      /* Assuming we already have a `source` */
+      proc_handler_t *ph = obs_source_get_proc_handler(source);
+      calldata_t cd = {0};
+      calldata_set_bool(&cd, "active", false);
+      proc_handler_call(ph, "activate", &cd);
+      calldata_free(&cd);
