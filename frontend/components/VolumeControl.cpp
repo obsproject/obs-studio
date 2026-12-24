@@ -862,7 +862,13 @@ void VolumeControl::updateText()
 	if (db < -96.0f) {
 		text = "-inf dB";
 	} else {
-		text = QString::number(db, 'f', 1).append(" dB");
+		text = QString::number(std::abs(db), 'f', 1).append(" dB");
+
+		if (db <= 0.0f) {
+			text = text.prepend("-");
+		} else {
+			text = text.prepend("+");
+		}
 	}
 
 	volumeLabel->setText(text);
