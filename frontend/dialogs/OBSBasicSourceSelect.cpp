@@ -883,7 +883,7 @@ void OBSBasicSourceSelect::createNew()
 	}
 
 	std::optional<OBSSceneItem> addResult = setupExistingSource(obs_source_get_uuid(newSource), visible, false);
-	if (!addResult.has_value()) {
+	if (!addResult.has_value() || !addResult.value()) {
 		return;
 	}
 
@@ -891,40 +891,51 @@ void OBSBasicSourceSelect::createNew()
 
 	OBSBasic *main = OBSBasic::Get();
 	std::string sceneUuid = obs_source_get_uuid(main->GetCurrentSceneSource());
-	auto undo = [sceneUuid](const std::string &data) {
+	auto undo = [sceneUuid, sceneItemId = obs_sceneitem_get_id(item)](const std::string &data) {
 		OBSBasic *main = OBSBasic::Get();
 
-		OBSSourceAutoRelease source = obs_get_source_by_uuid(data.c_str());
-		obs_source_remove(source);
-
 		OBSSourceAutoRelease sceneSource = obs_get_source_by_uuid(sceneUuid.c_str());
+		OBSScene scene = obs_scene_from_source(sceneSource);
+		if (!scene) {
+			return;
+		}
+
+		obs_sceneitem_t *sceneItem = obs_scene_find_sceneitem_by_id(scene, sceneItemId);
+		if (sceneItem && data == obs_source_get_uuid(obs_sceneitem_get_source(sceneItem))) {
+			obs_sceneitem_remove(sceneItem);
+		}
+
 		main->SetCurrentScene(sceneSource.Get(), true);
 	};
-	OBSDataAutoRelease wrapper = obs_data_create();
-	obs_data_set_string(wrapper, "id", id);
+	OBSDataAutoRelease wrapper = obs_save_source(newSource);
 	obs_data_set_int(wrapper, "item_id", obs_sceneitem_get_id(item));
-	obs_data_set_string(wrapper, "name", newName.c_str());
 	obs_data_set_bool(wrapper, "visible", visible);
 
 	auto redo = [sceneUuid](const std::string &data) {
 		OBSBasic *main = OBSBasic::Get();
 
 		OBSSourceAutoRelease sceneSource = obs_get_source_by_uuid(sceneUuid.c_str());
+		OBSScene scene = obs_scene_from_source(sceneSource);
+		if (!scene) {
+			return;
+		}
 		main->SetCurrentScene(sceneSource.Get(), true);
 
 		OBSDataAutoRelease dat = obs_data_create_from_json(data.c_str());
 
-		std::optional<OBSSource> createResult =
-			setupNewSource(NULL, obs_data_get_string(dat, "id"), obs_data_get_string(dat, "name"));
-		if (!createResult.has_value()) {
-			return;
+		const char *sourceUuid = obs_data_get_string(dat, "uuid");
+		OBSSourceAutoRelease source = obs_get_source_by_uuid(sourceUuid);
+		if (!source) {
+			source = obs_load_source(dat);
+			if (!source) {
+				return;
+			}
+			obs_source_load2(source);
 		}
 
-		OBSSource source = createResult.value();
-
 		std::optional<OBSSceneItem> addResult =
-			setupExistingSource(obs_source_get_uuid(source), obs_data_get_bool(dat, "visible"), false);
-		if (!addResult.has_value()) {
+			setupExistingSource(sourceUuid, obs_data_get_bool(dat, "visible"), false, nullptr, scene);
+		if (!addResult.has_value() || !addResult.value()) {
 			return;
 		}
 
