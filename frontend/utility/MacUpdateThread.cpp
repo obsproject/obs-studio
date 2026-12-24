@@ -1,7 +1,7 @@
 #include "MacUpdateThread.hpp"
 
 #include <OBSApp.hpp>
-#include <utility/WhatsNewInfoThread.hpp>
+#include <utility/FetchAndVerify.hpp>
 
 #include <qt-wrappers.hpp>
 

@@ -2,8 +2,7 @@
 
 #include <QThread>
 
-bool FetchAndVerifyFile(const char *name, const char *file, const char *url, std::string *out,
-			const std::vector<std::string> &extraHeaders = std::vector<std::string>());
+#include <string>
 
 class WhatsNewInfoThread : public QThread {
 	Q_OBJECT
