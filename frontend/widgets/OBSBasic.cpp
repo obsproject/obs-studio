@@ -284,6 +284,9 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	ui->scenes->setItemDelegate(new SceneRenameDelegate(ui->scenes));
 
 	auto displayResize = [this]() {
+		// Match the native preview surface, which can have a different DPR on Wayland.
+		dpi = ui->preview->devicePixelRatioF();
+
 		struct obs_video_info ovi;
 
 		if (obs_get_video_info(&ovi)) {
@@ -292,9 +295,8 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 
 		UpdateContextBarVisibility();
 		UpdatePreviewControls();
-		dpi = devicePixelRatioF();
 	};
-	dpi = devicePixelRatioF();
+	dpi = ui->preview->devicePixelRatioF();
 
 	connect(windowHandle(), &QWindow::screenChanged, this, displayResize);
 	connect(ui->preview, &OBSQTDisplay::DisplayResized, this, displayResize);

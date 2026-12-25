@@ -88,10 +88,7 @@ OBSQTDisplay::OBSQTDisplay(QWidget *parent, Qt::WindowFlags flags) : QWidget(par
 	};
 
 	auto screenChanged = [this](QScreen *) {
-		CreateDisplay();
-
-		QSize size = GetPixelSize(this);
-		obs_display_resize(display, size.width(), size.height());
+		ResizeDisplay();
 	};
 
 	connect(windowHandle(), &QWindow::visibleChanged, this, windowVisible);
@@ -180,10 +177,20 @@ bool OBSQTDisplay::nativeEvent(const QByteArray &, void *message, qintptr *)
 	return false;
 }
 
-void OBSQTDisplay::resizeEvent(QResizeEvent *event)
+bool OBSQTDisplay::event(QEvent *event)
 {
-	QWidget::resizeEvent(event);
+	bool result = QWidget::event(event);
 
+	// The backing surface can change size without a logical widget resize.
+	if (event->type() == QEvent::DevicePixelRatioChange) {
+		ResizeDisplay();
+	}
+
+	return result;
+}
+
+void OBSQTDisplay::ResizeDisplay()
+{
 	CreateDisplay();
 
 	if (isVisible() && display) {
@@ -192,6 +199,12 @@ void OBSQTDisplay::resizeEvent(QResizeEvent *event)
 	}
 
 	emit DisplayResized();
+}
+
+void OBSQTDisplay::resizeEvent(QResizeEvent *event)
+{
+	QWidget::resizeEvent(event);
+	ResizeDisplay();
 }
 
 QPaintEngine *OBSQTDisplay::paintEngine() const
