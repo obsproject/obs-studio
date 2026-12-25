@@ -892,7 +892,7 @@ void OBSBasicFilters::CustomContextMenu(const QPoint &pos, bool async)
 
 void OBSBasicFilters::EditItem(QListWidgetItem *item, bool async)
 {
-	if (editActive) {
+	if (!item || editActive) {
 		return;
 	}
 
