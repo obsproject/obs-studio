@@ -60,6 +60,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <vpl/mfxvideo++.h>
 #include <vpl/mfxdispatcher.h>
 #include <obs-module.h>
+#include <chrono>
 
 #define do_log(level, format, ...) blog(level, "[qsv encoder: '%s'] " format, "msdk_impl", ##__VA_ARGS__)
 
@@ -477,9 +478,91 @@ bool QSV_Encoder_Internal::UpdateParams(qsv_param_t *pParams)
 	return true;
 }
 
+void QSV_Encoder_Internal::QueueBitstream(mfxBitstream &bs)
+{
+	if (bs.DataLength) {
+		const auto *start = bs.Data + bs.DataOffset;
+		m_pending.push_back({bs, {start, start + bs.DataLength}});
+	}
+	bs.DataLength = 0;
+	bs.DataOffset = 0;
+}
+
+void QSV_Encoder_Internal::OutputPending(mfxBitstream **pBS)
+{
+	if (m_pending.empty()) {
+		return;
+	}
+
+	// OBS accepts one packet per encode call. Keep new output behind the frames drained before Reset.
+	if (*pBS) {
+		QueueBitstream(**pBS);
+	}
+
+	const auto &next = m_pending.front();
+	auto *data = m_outBitstream.Data;
+	m_outBitstream = next.bs;
+	m_outBitstream.Data = data;
+	m_outBitstream.DataOffset = 0;
+	memcpy(data, next.data.data(), next.data.size());
+	m_pending.pop_front();
+	*pBS = &m_outBitstream;
+}
+
 mfxStatus QSV_Encoder_Internal::ReconfigureEncoder()
 {
-	return m_pmfxENC->Reset(&m_mfxEncParams);
+	// Reset requires both completed async tasks and an empty oneVPL reorder buffer.
+	// Bound only the reconfiguration wait. Never reset a partially drained encoder.
+	using namespace std::chrono;
+	const auto deadline = steady_clock::now() + milliseconds(500);
+	auto collect = [&](Task &task) -> mfxStatus {
+		const auto remaining = ceil<milliseconds>(deadline - steady_clock::now()).count();
+		if (remaining <= 0) {
+			return MFX_WRN_IN_EXECUTION;
+		}
+
+		mfxStatus sts = MFXVideoCORE_SyncOperation(m_session, task.syncp, static_cast<mfxU32>(remaining));
+		if (sts == MFX_ERR_NONE) {
+			task.syncp = nullptr;
+			QueueBitstream(task.mfxBS);
+		}
+		return sts;
+	};
+
+	// Preserve submission order even when the task ring has wrapped.
+	for (int i = 0; i < m_nTaskPool; ++i) {
+		auto &task = m_pTaskPool[m_nFirstSyncTask];
+		if (task.syncp) {
+			mfxStatus sts = collect(task);
+			if (sts != MFX_ERR_NONE) {
+				return sts;
+			}
+		}
+		m_nFirstSyncTask = (m_nFirstSyncTask + 1) % m_nTaskPool;
+	}
+
+	// The next normal submission will use the first free slot, starting at zero.
+	m_nFirstSyncTask = 0;
+	auto &task = m_pTaskPool[0];
+	while (steady_clock::now() < deadline) {
+		mfxStatus sts = m_pmfxENC->EncodeFrameAsync(nullptr, nullptr, &task.mfxBS, &task.syncp);
+		if (sts == MFX_ERR_MORE_DATA) {
+			return m_pmfxENC->Reset(&m_mfxEncParams);
+		}
+		if (sts == MFX_WRN_DEVICE_BUSY && !task.syncp) {
+			MSDK_SLEEP(1);
+			continue;
+		}
+		if (sts < MFX_ERR_NONE || !task.syncp) {
+			return sts == MFX_ERR_NONE ? MFX_ERR_UNKNOWN : sts;
+		}
+
+		sts = collect(task);
+		if (sts != MFX_ERR_NONE) {
+			return sts;
+		}
+	}
+	return MFX_WRN_DEVICE_BUSY;
 }
 
 mfxStatus QSV_Encoder_Internal::AllocateSurfaces()
@@ -703,9 +786,12 @@ mfxStatus QSV_Encoder_Internal::LoadNV12(mfxFrameSurface1 *pSurface, uint8_t *pD
 int QSV_Encoder_Internal::GetFreeTaskIndex(Task *pTaskPool, mfxU16 nPoolSize)
 {
 	if (pTaskPool) {
+		// A partial drain can free slots on both sides of the ring boundary.
+		// Append after the remaining tasks so their output stays in submission order.
 		for (int i = 0; i < nPoolSize; i++) {
-			if (!pTaskPool[i].syncp) {
-				return i;
+			const int index = (m_nFirstSyncTask + i) % nPoolSize;
+			if (!pTaskPool[index].syncp) {
+				return index;
 			}
 		}
 	}
@@ -802,6 +888,7 @@ mfxStatus QSV_Encoder_Internal::Encode(uint64_t ts, uint8_t *pDataY, uint8_t *pD
 		}
 	}
 
+	OutputPending(pBS);
 	return sts;
 }
 
@@ -862,6 +949,7 @@ mfxStatus QSV_Encoder_Internal::Encode_tex(uint64_t ts, void *tex, uint64_t lock
 		}
 	}
 
+	OutputPending(pBS);
 	return sts;
 }
 
@@ -884,6 +972,7 @@ mfxStatus QSV_Encoder_Internal::ClearData()
 {
 	mfxStatus sts = MFX_ERR_NONE;
 	sts = Drain();
+	m_pending.clear();
 
 	if (m_pmfxENC) {
 		sts = m_pmfxENC->Close();
