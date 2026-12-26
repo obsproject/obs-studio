@@ -1184,6 +1184,24 @@
             ]
         },
         {
+            "name": "hearthis.at",
+            "stream_key_link": "https://hearthis.at/live/",
+            "servers": [
+                {
+                    "name": "Default",
+                    "url": "rtmp://video.hearthis.at/live/"
+                }
+            ],
+            "recommended": {
+                "keyint": 2,
+                "max video bitrate": 6000,
+                "max audio bitrate": 320
+            },
+            "supported video codecs": [
+                "h264"
+            ]
+        },
+        {
             "name": "SermonAudio Cloud",
             "alt_names": [
                 "SermonAudio.com"
