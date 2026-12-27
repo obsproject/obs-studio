@@ -1,5 +1,6 @@
 /*
 Copyright (C) 2020 by Vadim Zhukov <zhuk@openbsd.org>
+Copyright (C) 2026 by Jonathan Armani <armani@openbsd.org>
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -86,6 +87,14 @@ static enum audio_format sndio_to_obs_audio_format(const struct sio_par *par)
 	return AUDIO_FORMAT_UNKNOWN;
 }
 
+static void sndio_onmove(void *arg, int delta)
+{
+	struct sndio_thr_data *thrdata = arg;
+
+	thrdata->recpos += delta;
+	thrdata->movets = os_gettime_ns();
+}
+
 /**
  * Runs sndio tasks on a pre-opened audio device.
  * Whenever user chooses another device, this thread gets signalled to exit,
@@ -94,20 +103,15 @@ static enum audio_format sndio_to_obs_audio_format(const struct sio_par *par)
 static void *sndio_thread(void *attr)
 {
 	struct sndio_thr_data *thrdata = attr;
-	size_t msgread = 0; // msg bytes read from socket
 	size_t nsiofds = sio_nfds(thrdata->hdl);
 	struct pollfd *pfd = bzalloc(sizeof(struct pollfd) * (1 + nsiofds));
-	struct sio_par par;
-	uint64_t ts;
 	ssize_t nread;
 	int pollres;
 	uint8_t *buf;
 	size_t bufsz;
 
-	ts = os_gettime_ns();
-
-	bufsz = thrdata->par.appbufsz * thrdata->par.bps * 2;
-	if ((buf = bmalloc(bufsz * 2)) == NULL) {
+	bufsz = thrdata->par.round * thrdata->par.bps * thrdata->par.rchan;
+	if ((buf = bmalloc(bufsz)) == NULL) {
 		blog(LOG_ERROR, "could not allocate record buffer of %zu bytes", bufsz);
 		goto finish;
 	}
@@ -127,59 +131,11 @@ static void *sndio_thread(void *attr)
 			goto finish;
 		}
 
-		if ((pfd[0].revents & POLLHUP) == POLLHUP) {
+		if (pfd[0].revents & (POLLIN | POLLHUP)) {
 			blog(LOG_INFO, "exiting upon receiving EOF at IPC socket");
 			goto finish;
 		}
-		if ((pfd[0].revents & POLLIN) == POLLIN) {
-			nread = read(pfd[0].fd, ((uint8_t *)&par) + msgread, sizeof(par) - msgread);
-			switch (nread) {
-			case -1:
-				if (errno == EAGAIN)
-					goto proceed_sio;
-				berr(LOG_ERROR, "reading from IPC socket failed");
-				goto finish;
 
-			case 0:
-				blog(LOG_INFO, "exiting upon receiving EOF at IPC socket");
-				goto finish;
-
-			default:
-				msgread += (size_t)nread;
-				if (msgread == sizeof(struct sio_par)) {
-					size_t tbufsz;
-					uint8_t *tbuf;
-
-					msgread = 0;
-					sio_stop(thrdata->hdl);
-					if (!sio_setpar(thrdata->hdl, &par)) {
-						blog(LOG_WARNING, "sio_setpar failed, keeping old params");
-					}
-					blog(LOG_INFO, "after sio_setpar(): appbufsz=%u bps=%u", par.appbufsz, par.bps);
-					memcpy(&thrdata->par, &par, sizeof(struct sio_par));
-
-					tbufsz = thrdata->par.appbufsz * thrdata->par.bps * 2;
-					if ((tbuf = brealloc(buf, tbufsz)) == NULL) {
-						blog(LOG_ERROR, "could not reallocate record buffer of %zu bytes",
-						     tbufsz);
-						goto finish;
-					}
-					buf = tbuf;
-					bufsz = tbufsz;
-
-					if (!sio_start(thrdata->hdl)) {
-						blog(LOG_ERROR, "sio_start failed, exiting");
-						goto finish;
-					}
-					ts = os_gettime_ns();
-					// Since we restarted recording,
-					// do not try to handle events we lost.
-					continue;
-				}
-			}
-		}
-
-	proceed_sio:
 		pollres = sio_revents(thrdata->hdl, pfd + 1);
 		if ((pollres & POLLHUP) == POLLHUP) {
 			blog(LOG_ERROR, "sndio device error happened, exiting");
@@ -197,7 +153,7 @@ static void *sndio_thread(void *attr)
 				}
 				continue;
 			}
-			nframes = (unsigned int)nread / thrdata->par.bps;
+			nframes = (unsigned int)nread / (thrdata->par.bps * thrdata->par.rchan);
 			//blog(LOG_INFO, "sio_read returned %u, nframes = %u", nread, nframes);
 
 			memset(&out, 0, sizeof(struct obs_source_audio));
@@ -206,9 +162,10 @@ static void *sndio_thread(void *attr)
 			out.format = sndio_to_obs_audio_format(&thrdata->par);
 			out.speakers = sndio_channels_to_obs_speakers(thrdata->par.rchan);
 			out.samples_per_sec = thrdata->par.rate;
-			out.timestamp = ts;
-
-			ts += util_mul_div64(nframes, NSEC_PER_SEC, thrdata->par.rate);
+			// time of the first frame read, from the last position change
+			out.timestamp = thrdata->movets -
+					(thrdata->recpos - thrdata->readpos) * NSEC_PER_SEC / thrdata->par.rate;
+			thrdata->readpos += nframes;
 
 			obs_source_output_audio(thrdata->source, &out);
 		}
@@ -283,7 +240,13 @@ static void sndio_apply(struct sndio_data *data, obs_data_t *settings)
 		berr(LOG_ERROR, "could not set parameters for %s sndio device", devname);
 		goto error;
 	}
-	blog(LOG_INFO, "after initial sio_setpar(): appbufsz=%u bps=%u", thrdata->par.appbufsz, thrdata->par.bps);
+	if (!sio_getpar(thrdata->hdl, &thrdata->par)) {
+		berr(LOG_ERROR, "could not get parameters for %s sndio device", devname);
+		goto error;
+	}
+	blog(LOG_INFO, "after initial sio_setpar(): round=%u bps=%u", thrdata->par.round, thrdata->par.bps);
+
+	sio_onmove(thrdata->hdl, sndio_onmove, thrdata);
 
 	if (!sio_start(thrdata->hdl)) {
 		berr(LOG_ERROR, "could not start recording on %s sndio device", devname);
