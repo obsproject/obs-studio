@@ -1594,6 +1594,16 @@ void OBSBasic::closeEvent(QCloseEvent *event)
 		return;
 	}
 
+#ifdef ENABLE_WAYLAND
+	/* Wayland doesn't report minimize, so hide to tray on close instead */
+	if (obs_get_nix_platform() == OBS_NIX_PLATFORM_WAYLAND && event->spontaneous() && isVisible() && trayIcon &&
+	    trayIcon->isVisible() && sysTrayMinimizeToTray()) {
+		event->ignore();
+		ToggleShowHide();
+		return;
+	}
+#endif
+
 	if (isVisible()) {
 		config_set_string(App()->GetUserConfig(), "BasicWindow", "geometry",
 				  saveGeometry().toBase64().constData());
