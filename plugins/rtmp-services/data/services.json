@@ -2758,6 +2758,83 @@
             "recommended": {
                 "max audio bitrate": 96
             }
+        },
+        {
+            "name": "PSiStream",
+            "common": false,
+            "more_info_link": "https://psistream.com/docs",
+            "stream_key_link": "https://psistream.com/dashboard",
+            "multitrack_video_configuration_url": "https://psistream.com/api/v1/eb/config",
+            "multitrack_video_name": "Enhanced Broadcasting",
+            "multitrack_video_learn_more_link": "https://psistream.com/docs#twitch-dual-format-setup",
+            "servers": [
+                {
+                    "name": "Automatic (Recommended)",
+                    "url": "rtmps://auto.ingest.psistream.com/live"
+                },
+                {
+                    "name": "US: Atlanta, GA",
+                    "url": "rtmps://us-southeast.ingest.psistream.com/live"
+                },
+                {
+                    "name": "US: Chicago, IL",
+                    "url": "rtmps://us-ord.ingest.psistream.com/live"
+                },
+                {
+                    "name": "US: Dallas, TX",
+                    "url": "rtmps://us-central.ingest.psistream.com/live"
+                },
+                {
+                    "name": "US: Fremont, CA",
+                    "url": "rtmps://us-west.ingest.psistream.com/live"
+                },
+                {
+                    "name": "US: Los Angeles, CA",
+                    "url": "rtmps://us-lax.ingest.psistream.com/live"
+                },
+                {
+                    "name": "US: Miami, FL",
+                    "url": "rtmps://us-mia.ingest.psistream.com/live"
+                },
+                {
+                    "name": "US: Newark, NJ",
+                    "url": "rtmps://us-east.ingest.psistream.com/live"
+                },
+                {
+                    "name": "US: Seattle, WA",
+                    "url": "rtmps://us-sea.ingest.psistream.com/live"
+                },
+                {
+                    "name": "Europe: Amsterdam, NL",
+                    "url": "rtmps://nl-ams.ingest.psistream.com/live"
+                },
+                {
+                    "name": "Europe: Frankfurt, DE",
+                    "url": "rtmps://eu-central.ingest.psistream.com/live"
+                },
+                {
+                    "name": "Europe: London, UK",
+                    "url": "rtmps://gb-lon.ingest.psistream.com/live"
+                },
+                {
+                    "name": "Europe: Milan, IT",
+                    "url": "rtmps://it-mil.ingest.psistream.com/live"
+                },
+                {
+                    "name": "Europe: Stockholm, SE",
+                    "url": "rtmps://se-sto.ingest.psistream.com/live"
+                },
+                {
+                    "name": "Asia: Singapore",
+                    "url": "rtmps://ap-southeast.ingest.psistream.com/live"
+                }
+            ],
+            "supported video codecs": [
+                "h264"
+            ],
+            "recommended": {
+                "keyint": 2
+            }
         }
     ]
 }
