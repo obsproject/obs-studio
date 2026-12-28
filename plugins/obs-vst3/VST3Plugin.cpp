@@ -564,11 +564,11 @@ void VST3Plugin::showEditor()
 		int width = 800;
 		int height = 600;
 		Steinberg::ViewRect rect;
-		if (view->getSize(&rect) == Steinberg::kResultOk) {
+		if (view->getSize(&rect) == Steinberg::kResultOk && rect.getWidth() > 0 && rect.getHeight() > 0) {
 			width = rect.getWidth();
 			height = rect.getHeight();
 		} else {
-			infovst3plugin("Failed to get size before attaching an IFrame. Not SDK compliant.");
+			infovst3plugin("Initial editor size unavailable or invalid; using default size.");
 		}
 		std::string sourceName = obs_source_get_name(filterData->context);
 		std::string windowName = sourceName + ": VST3 Plugin - " + name;
