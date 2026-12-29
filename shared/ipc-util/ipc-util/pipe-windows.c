@@ -20,7 +20,7 @@
 
 static inline bool ipc_pipe_internal_create_events(ipc_pipe_server_t *pipe)
 {
-	HANDLE ready_event = CreateEvent(NULL, false, false, NULL);
+	HANDLE ready_event = CreateEvent(NULL, true, false, NULL);
 	HANDLE stop_event = CreateEvent(NULL, false, false, NULL);
 	const bool success = ready_event && stop_event;
 	if (!success) {
@@ -109,44 +109,51 @@ static inline bool ipc_pipe_internal_io_pending(void)
 	return GetLastError() == ERROR_IO_PENDING;
 }
 
+static void ipc_pipe_internal_cancel_and_wait(ipc_pipe_server_t *pipe)
+{
+	/* Cancellation can race with normal completion. Keep the OVERLAPPED and read buffer alive until either wins. */
+	DWORD bytes;
+	CancelIoEx(pipe->handle, &pipe->overlap);
+	GetOverlappedResult(pipe->handle, &pipe->overlap, &bytes, TRUE);
+}
+
+static bool ipc_pipe_internal_wait_for_io(ipc_pipe_server_t *pipe, DWORD *bytes)
+{
+	/* Prefer shutdown if both events are signaled, even when the client continuously writes. */
+	const HANDLE handles[] = {pipe->stop_event, pipe->ready_event};
+	if (WaitForMultipleObjects(_countof(handles), handles, FALSE, INFINITE) != WAIT_OBJECT_0 + 1) {
+		ipc_pipe_internal_cancel_and_wait(pipe);
+		return false;
+	}
+
+	return !!GetOverlappedResult(pipe->handle, &pipe->overlap, bytes, FALSE);
+}
+
 static DWORD CALLBACK ipc_pipe_internal_server_thread(LPVOID param)
 {
 	ipc_pipe_server_t *pipe = param;
 	uint8_t buf[IPC_PIPE_BUF_SIZE];
+	DWORD bytes;
 
-	/* wait for connection */
-	DWORD wait = WaitForSingleObject(pipe->ready_event, INFINITE);
-	if (wait != WAIT_OBJECT_0) {
+	/* Finish the connection before reusing its OVERLAPPED for reads. */
+	if (!ipc_pipe_internal_wait_for_io(pipe, &bytes)) {
 		pipe->read_callback(pipe->param, NULL, 0);
 		return 0;
 	}
 
-	const HANDLE handles[] = {pipe->ready_event, pipe->stop_event};
-	for (;;) {
-		DWORD bytes = 0;
-		bool success;
-
-		success = !!ReadFile(pipe->handle, buf, IPC_PIPE_BUF_SIZE, NULL, &pipe->overlap);
-		if (!success && !ipc_pipe_internal_io_pending()) {
+	while (WaitForSingleObject(pipe->stop_event, 0) == WAIT_TIMEOUT) {
+		if (!ReadFile(pipe->handle, buf, IPC_PIPE_BUF_SIZE, NULL, &pipe->overlap) &&
+		    !ipc_pipe_internal_io_pending()) {
 			break;
 		}
 
-		DWORD wait = WaitForMultipleObjects(_countof(handles), handles, FALSE, INFINITE);
-		if (wait != WAIT_OBJECT_0) {
-			break;
-		}
-
-		success = !!GetOverlappedResult(pipe->handle, &pipe->overlap, &bytes, true);
-		if (!success || !bytes) {
+		if (!ipc_pipe_internal_wait_for_io(pipe, &bytes) || !bytes) {
 			break;
 		}
 
 		ipc_pipe_internal_append_bytes(pipe, buf, (size_t)bytes);
-
-		if (success) {
-			pipe->read_callback(pipe->param, pipe->read_data, pipe->size);
-			pipe->size = 0;
-		}
+		pipe->read_callback(pipe->param, pipe->read_data, pipe->size);
+		pipe->size = 0;
 	}
 
 	pipe->read_callback(pipe->param, NULL, 0);
@@ -201,6 +208,8 @@ bool ipc_pipe_server_start(ipc_pipe_server_t *pipe, const char *name, ipc_pipe_r
 		goto error;
 	}
 	if (!ipc_pipe_internal_start_server_thread(pipe)) {
+		/* No worker is available to drain the connection request. */
+		ipc_pipe_internal_cancel_and_wait(pipe);
 		goto error;
 	}
 
@@ -219,7 +228,7 @@ void ipc_pipe_server_free(ipc_pipe_server_t *pipe)
 	if (pipe->stop_event) {
 		if (pipe->handle) {
 			if (pipe->thread) {
-				CancelIoEx(pipe->handle, &pipe->overlap);
+				/* Only the worker knows when the last read has been submitted. */
 				SetEvent(pipe->stop_event);
 				WaitForSingleObject(pipe->thread, INFINITE);
 				CloseHandle(pipe->thread);
