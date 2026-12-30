@@ -283,7 +283,7 @@ API_AVAILABLE(macos(12.5)) void screen_stream_video_update(struct screen_capture
     IOSurfaceRef prev_current = NULL;
 
     if (frame_surface && !pthread_mutex_lock(&sc->mutex)) {
-        bool needs_to_update_properties = false;
+        bool size_changed = false;
 
         if (!frame_detail_errored) {
             if (sc->capture_type == ScreenCaptureWindowStream) {
@@ -291,7 +291,7 @@ API_AVAILABLE(macos(12.5)) void screen_stream_video_update(struct screen_capture
                     (sc->frame.size.height != window_rect.size.height)) {
                     sc->frame.size.width = window_rect.size.width;
                     sc->frame.size.height = window_rect.size.height;
-                    needs_to_update_properties = true;
+                    size_changed = true;
                 }
             } else {
                 int width = CVPixelBufferGetWidth(image_buffer);
@@ -303,14 +303,22 @@ API_AVAILABLE(macos(12.5)) void screen_stream_video_update(struct screen_capture
                 if ((frameWidth != width) || (frameHeight != height)) {
                     sc->frame.size.width = width;
                     sc->frame.size.height = height;
-                    needs_to_update_properties = true;
+                    size_changed = true;
                 }
             }
         }
 
-        if (needs_to_update_properties) {
-            [sc->stream_properties setWidth:(size_t) sc->frame.size.width];
-            [sc->stream_properties setHeight:(size_t) sc->frame.size.height];
+        bool has_pending_interval = CMTIME_IS_VALID(sc->pending_frame_interval);
+        if (size_changed || has_pending_interval) {
+            if (size_changed) {
+                [sc->stream_properties setWidth:(size_t) sc->frame.size.width];
+                [sc->stream_properties setHeight:(size_t) sc->frame.size.height];
+            }
+
+            if (has_pending_interval) {
+                [sc->stream_properties setMinimumFrameInterval:sc->pending_frame_interval];
+                sc->pending_frame_interval = kCMTimeInvalid;
+            }
 
             [sc->disp updateConfiguration:sc->stream_properties completionHandler:^(NSError *_Nullable error) {
                 if (error) {

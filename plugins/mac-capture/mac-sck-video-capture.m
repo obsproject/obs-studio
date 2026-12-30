@@ -1,6 +1,32 @@
 #include "mac-sck-common.h"
 #include "window-utils.h"
 
+static CMTime get_minimum_frame_interval(void)
+{
+    struct obs_video_info video_info;
+    if (!obs_get_video_info(&video_info) || !video_info.fps_num || !video_info.fps_den) {
+        MACCAP_LOG(LOG_WARNING, "Unable to retrieve OBS output FPS for macOS Screen Capture");
+        return kCMTimeInvalid;
+    }
+
+    CMTime frame_interval = CMTimeMake(video_info.fps_den, video_info.fps_num);
+    return CMTimeMultiplyByFloat64(frame_interval, 0.9);
+}
+
+API_AVAILABLE(macos(12.5)) static void sck_video_reset(void *data, calldata_t *params __unused)
+{
+    struct screen_capture *sc = data;
+    CMTime interval = get_minimum_frame_interval();
+    if (!CMTIME_IS_VALID(interval)) {
+        return;
+    }
+
+    // Defer the change to the capture callback so it can be applied together with a resize.
+    pthread_mutex_lock(&sc->mutex);
+    sc->pending_frame_interval = interval;
+    pthread_mutex_unlock(&sc->mutex);
+}
+
 API_AVAILABLE(macos(12.5)) static void destroy_screen_stream(struct screen_capture *sc)
 {
     if (sc->disp && !sc->capture_failed) {
@@ -48,6 +74,8 @@ API_AVAILABLE(macos(12.5)) static void sck_video_capture_destroy(void *data)
 
     if (!sc)
         return;
+
+    signal_handler_disconnect(obs_get_signal_handler(), "video_reset", sck_video_reset, sc);
 
     obs_enter_graphics();
 
@@ -194,20 +222,15 @@ API_AVAILABLE(macos(12.5)) static bool init_screen_stream(struct screen_capture 
     }
     os_sem_post(sc->shareable_content_available);
 
-    struct obs_video_info video_info;
-    bool hasVideoInfo = obs_get_video_info(&video_info);
-
     CGColorRef background = CGColorGetConstantColor(kCGColorClear);
     [sc->stream_properties setQueueDepth:8];
     [sc->stream_properties setShowsCursor:!sc->hide_cursor];
     [sc->stream_properties setColorSpaceName:kCGColorSpaceDisplayP3];
     [sc->stream_properties setBackgroundColor:background];
-    if (hasVideoInfo) {
-        CMTime frameTimeInterval = CMTimeMake((int64_t) video_info.fps_den, video_info.fps_num);
-        CMTime minimumUpdateTime = CMTimeMultiplyByFloat64(frameTimeInterval, 0.9);
-        [sc->stream_properties setMinimumFrameInterval:minimumUpdateTime];
-    } else {
-        blog(LOG_WARNING, "Unable to retrieve OBS output FPS when initializing macOS Screen Capture");
+
+    CMTime interval = get_minimum_frame_interval();
+    if (CMTIME_IS_VALID(interval)) {
+        [sc->stream_properties setMinimumFrameInterval:interval];
     }
 
     OSType pixelFormat = sck_get_preferred_pixel_format();
@@ -306,6 +329,8 @@ API_AVAILABLE(macos(12.5)) static void *sck_video_capture_create(obs_data_t *set
 
     sc->application_id = [[NSString alloc] initWithUTF8String:obs_data_get_string(settings, "application")];
     pthread_mutex_init(&sc->mutex, NULL);
+
+    signal_handler_connect(obs_get_signal_handler(), "video_reset", sck_video_reset, sc);
 
     if (!init_screen_stream(sc))
         goto fail;
