@@ -128,7 +128,7 @@ static uint32_t monitoring_mix_do_mixing(struct monitoring_mix_data *mix_data)
 {
 	uint32_t mixed_frames = 0;
 
-	memset(mix_data->mix_buffer, 0, sizeof(mix_data->mix_buffer));
+	memset(mix_data->mix_buffer, 0, sizeof(float) * mix_data->channels * kMonitoringMixPeriodFrames);
 
 	pthread_mutex_lock(&mix_data->sources_mutex);
 
