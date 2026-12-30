@@ -205,6 +205,18 @@ static void noise_suppress_update(void *data, obs_data_t *s)
 	ng->frames = frames;
 	ng->channels = channels;
 
+	/* Only update the suppression level when settings change, rather than on
+	 * every 10 ms audio segment. */
+#if defined(LIBSPEEXDSP_ENABLED)
+	if (ng->spx_states[0]) {
+		for (size_t i = 0; i < channels && i < MAX_PREPROC_CHANNELS; i++) {
+			if (ng->spx_states[i])
+				speex_preprocess_ctl(ng->spx_states[i], SPEEX_PREPROCESS_SET_NOISE_SUPPRESS,
+						     &ng->suppress_level);
+		}
+	}
+#endif
+
 	/* Ignore if already allocated */
 #if defined(LIBSPEEXDSP_ENABLED)
 	if (!ng->use_rnnoise && ng->spx_states[0])
@@ -266,10 +278,6 @@ static void *noise_suppress_create(obs_data_t *settings, obs_source_t *filter)
 static inline void process_speexdsp(struct noise_suppress_data *ng)
 {
 #ifdef LIBSPEEXDSP_ENABLED
-	/* Set args */
-	for (size_t i = 0; i < ng->channels; i++)
-		speex_preprocess_ctl(ng->spx_states[i], SPEEX_PREPROCESS_SET_NOISE_SUPPRESS, &ng->suppress_level);
-
 	/* Convert to 16bit */
 	for (size_t i = 0; i < ng->channels; i++)
 		for (size_t j = 0; j < ng->frames; j++) {
