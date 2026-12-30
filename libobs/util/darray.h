@@ -106,8 +106,8 @@ static inline void darray_ensure_capacity(const size_t element_size, struct darr
 		new_cap = new_size;
 	ptr = bmalloc(element_size * new_cap);
 	if (dst->array) {
-		if (dst->capacity)
-			memcpy(ptr, dst->array, element_size * dst->capacity);
+		if (dst->num)
+			memcpy(ptr, dst->array, element_size * dst->num);
 
 		bfree(dst->array);
 	}
