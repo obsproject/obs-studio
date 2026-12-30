@@ -206,7 +206,7 @@ try {
 
 	/* allow server to know if this was a manual update check in case
 	 * we want to allow people to bypass a configured rollout rate */
-	if (manualUpdate) {
+	if (manualUpdate || repairMode) {
 		extraHeaders.emplace_back("X-OBS2-ManualUpdate: 1");
 	}
 
@@ -216,6 +216,9 @@ try {
 	text.clear();
 	if (!FetchAndVerifyFile("manifest", "obs-studio\\updates\\manifest.json", manifestUrl.c_str(), &text,
 				extraHeaders)) {
+		if (manualUpdate || repairMode) {
+			info(QTStr("Updater.Title"), QTStr("Updater.FetchFailed.Text"));
+		}
 		return;
 	}
 
@@ -229,12 +232,16 @@ try {
 		throw string("Failed to parse manifest");
 	}
 
-	if (!updatesAvailable && !repairMode) {
+	if (!updatesAvailable) {
 		if (manualUpdate) {
 			info(QTStr("Updater.NoUpdatesAvailable.Title"), QTStr("Updater.NoUpdatesAvailable.Text"));
+			return;
 		}
-		return;
-	} else if (updatesAvailable && repairMode) {
+
+		if (!repairMode) {
+			return;
+		}
+	} else if (repairMode) {
 		info(QTStr("Updater.RepairButUpdatesAvailable.Title"), QTStr("Updater.RepairButUpdatesAvailable.Text"));
 		return;
 	}
@@ -243,7 +250,7 @@ try {
 	 * skip this version if set to skip    */
 
 	const char *skipUpdateVer = config_get_string(App()->GetAppConfig(), "General", "SkipUpdateVersion");
-	if (!manualUpdate && !repairMode && skipUpdateVer && updateVer == skipUpdateVer) {
+	if (skipUpdateVer && updateVer == skipUpdateVer && !manualUpdate && !repairMode) {
 		return;
 	}
 
