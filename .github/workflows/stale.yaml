@@ -1,0 +1,51 @@
+name: "Close Stale Issues/PRs"
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 #v11
+        with:
+          stale-issue-label: stale
+          stale-pr-label: stale
+
+          days-before-issue-stale: 180
+          days-before-pr-stale: 365
+          days-before-close: 14
+
+          remove-stale-when-updated: true
+
+          # Avoid marking issues as stale that are confirmed or have been assigned to someone.
+          exempt-issue-labels: "issue/confirmed"
+          exempt-all-assignees: true
+          
+          stale-issue-message: |
+            We understand it is frustrating to have a problem go unanswered for so long, and we apologize for not being able to give this issue our attention.
+
+            This Issue is being marked as `stale` because it has been open for 6 months with no activity or confirmation. It will be closed in a few days unless there are new updates. This process allows us to ensure our limited resources are focused on active issues.
+
+            You can reply or comment on this issue to let us know this problem is still happening to keep the issue open. Please also provide us with a new log file on the current latest version of OBS Studio.
+          close-issue-message: |
+            This stale issue has been closed.
+
+            If you are stil experiencing this problem, we kindly ask that you submit a new issue.
+          close-issue-reason: 'not_planned'
+
+          stale-pr-message: |
+            We apologize for not being able to give this pull request our attention.
+
+            This Pull Request is being marked as `stale` because it has been open for a year with no activity, and has not been assigned to anyone to review. This process allows us to ensure our limited resources are focused on active issues.
+
+            You can reply to let us know you are still active and willing to work on this PR.
+          close-pr-message: |
+            This stale pull request has been closed.
+
+            If you are still interested in working on this change or feature, we kindly ask you submit a new PR.
