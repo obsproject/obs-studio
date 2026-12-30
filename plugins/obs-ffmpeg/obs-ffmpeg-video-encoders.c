@@ -188,6 +188,11 @@ static inline void copy_data(AVFrame *pic, const struct encoder_frame *frame, in
 		int bytes = frame_rowsize < pic_rowsize ? frame_rowsize : pic_rowsize;
 		int plane_height = height >> (plane ? v_chroma_shift : 0);
 
+		if (frame_rowsize == pic_rowsize) {
+			memcpy(pic->data[plane], frame->data[plane], bytes * plane_height);
+			continue;
+		}
+
 		for (int y = 0; y < plane_height; y++) {
 			int pos_frame = y * frame_rowsize;
 			int pos_pic = y * pic_rowsize;
