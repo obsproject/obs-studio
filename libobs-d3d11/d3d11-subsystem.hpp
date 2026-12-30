@@ -687,6 +687,7 @@ struct gs_shader : gs_obj {
 
 	D3D11_BUFFER_DESC bd = {};
 	std::vector<uint8_t> data;
+	std::vector<uint8_t> constData;
 
 	inline void UpdateParam(std::vector<uint8_t> &constData, gs_shader_param &param, bool &upload);
 	void UploadParams();

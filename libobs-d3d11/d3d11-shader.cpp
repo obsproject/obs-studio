@@ -349,9 +349,7 @@ inline void gs_shader::UpdateParam(std::vector<uint8_t> &constData, gs_shader_pa
 		/* padding in case the constant needs to start at a new
 		 * register */
 		if (param.pos > constData.size()) {
-			uint8_t zero = 0;
-
-			constData.insert(constData.end(), param.pos - constData.size(), zero);
+			constData.resize(param.pos, 0);
 		}
 
 		constData.insert(constData.end(), param.curValue.begin(), param.curValue.end());
@@ -380,9 +378,9 @@ inline void gs_shader::UpdateParam(std::vector<uint8_t> &constData, gs_shader_pa
 
 void gs_shader::UploadParams()
 {
-	std::vector<uint8_t> constData;
 	bool upload = false;
 
+	constData.clear();
 	constData.reserve(constantSize);
 
 	for (size_t i = 0; i < params.size(); i++) {
