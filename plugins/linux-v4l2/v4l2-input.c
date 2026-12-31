@@ -78,6 +78,7 @@ struct v4l2_data {
 	int color_range;
 
 	/* internal data */
+	char *device_node; /* resolved path of the open device, NULL if closed */
 	obs_source_t *source;
 	pthread_t thread;
 	os_event_t *event;
@@ -741,7 +742,12 @@ static void device_added(void *vptr, calldata_t *calldata)
 	const char *dev;
 	calldata_get_string(calldata, "device", &dev);
 
-	if (strcmp(data->device_id, dev))
+	/* device_id can be a symlink, e.g. /dev/v4l/by-id/... */
+	char *node = os_get_abs_path_ptr(data->device_id);
+	const bool is_same_device = node && strcmp(node, dev) == 0;
+	bfree(node);
+
+	if (!is_same_device)
 		return;
 
 	blog(LOG_INFO, "Device %s reconnected", dev);
@@ -762,7 +768,8 @@ static void device_removed(void *vptr, calldata_t *calldata)
 	const char *dev;
 	calldata_get_string(calldata, "device", &dev);
 
-	if (strcmp(data->device_id, dev))
+	/* udev has already removed any symlink, so compare the resolved path */
+	if (!data->device_node || strcmp(data->device_node, dev))
 		return;
 
 	blog(LOG_INFO, "Device %s disconnected", dev);
@@ -847,6 +854,9 @@ static void v4l2_terminate(struct v4l2_data *data)
 		v4l2_close(data->dev);
 		data->dev = -1;
 	}
+
+	bfree(data->device_node);
+	data->device_node = NULL;
 }
 
 static void v4l2_destroy(void *vptr)
@@ -894,6 +904,7 @@ static void v4l2_init(struct v4l2_data *data)
 		blog(LOG_ERROR, "Unable to open device");
 		goto fail;
 	}
+	data->device_node = os_get_abs_path_ptr(data->device_id);
 
 	/* set input */
 	if (v4l2_set_input(data->dev, &data->input) < 0) {
