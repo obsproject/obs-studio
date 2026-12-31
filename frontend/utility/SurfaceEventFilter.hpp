@@ -31,6 +31,9 @@ protected:
 				break;
 			}
 			break;
+		case QEvent::DevicePixelRatioChange:
+			display->ResizeDisplay();
+			break;
 		default:
 			break;
 		}

@@ -38,6 +38,7 @@ public:
 	void SetDisplayBackgroundColor(const QColor &color);
 	void UpdateDisplayBackgroundColor();
 	void CreateDisplay();
+	void ResizeDisplay();
 	void DestroyDisplay()
 	{
 		display = nullptr;
