@@ -93,7 +93,8 @@ void ScreenshotObj::renderScreenshot()
 		struct obs_video_info ovi;
 		if (obs_get_video_info(&ovi)) {
 			if (ovi.colorspace == VIDEO_CS_2100_PQ || ovi.colorspace == VIDEO_CS_2100_HLG) {
-				space = GS_CS_709_EXTENDED;
+				/* Convert for JXR */
+				space = GS_CS_709_SCRGB;
 			}
 		}
 	}
