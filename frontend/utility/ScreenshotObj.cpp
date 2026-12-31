@@ -85,7 +85,19 @@ void ScreenshotObj::renderScreenshot()
 	}
 
 #ifdef _WIN32
-	enum gs_color_space space = obs_source_get_color_space(source, 0, nullptr);
+	enum gs_color_space space = GS_CS_SRGB;
+
+	if (source) {
+		space = obs_source_get_color_space(source, 0, nullptr);
+	} else {
+		struct obs_video_info ovi;
+		if (obs_get_video_info(&ovi)) {
+			if (ovi.colorspace == VIDEO_CS_2100_PQ || ovi.colorspace == VIDEO_CS_2100_HLG) {
+				space = GS_CS_709_EXTENDED;
+			}
+		}
+	}
+
 	if (space == GS_CS_709_EXTENDED) {
 		/* Convert for JXR */
 		space = GS_CS_709_SCRGB;
