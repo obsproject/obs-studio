@@ -555,6 +555,20 @@ void OBSAdvAudioCtrl::monitoringChanged(bool enabled)
 					   std::bind(undo_redo, std::placeholders::_1, enabled), uuid, uuid);
 }
 
+static inline std::string getTracks(uint32_t mixers)
+{
+	std::string tracks;
+	for (uint32_t i = 0; i < MAX_AUDIO_MIXES; i++) {
+		if (mixers & (1 << i)) {
+			tracks += " ";
+			tracks += std::to_string(i + 1);
+		} else {
+			tracks += " _";
+		}
+	}
+	return tracks;
+}
+
 static inline void setMixer(obs_source_t *source, const int mixerIdx, const bool checked)
 {
 	uint32_t mixers = obs_source_get_audio_mixers(source);
@@ -568,9 +582,14 @@ static inline void setMixer(obs_source_t *source, const int mixerIdx, const bool
 
 	obs_source_set_audio_mixers(source, new_mixers);
 
+	std::string tracks = getTracks(new_mixers);
+	blog(LOG_INFO, "audio tracks '%s' changed to:%s", obs_source_get_name(source), tracks.c_str());
+
 	auto undo_redo = [](const std::string &uuid, uint32_t mixers) {
 		OBSSourceAutoRelease source = obs_get_source_by_uuid(uuid.c_str());
 		obs_source_set_audio_mixers(source, mixers);
+		std::string tracks = getTracks(mixers);
+		blog(LOG_INFO, "audio tracks '%s' changed to:%s", obs_source_get_name(source), tracks.c_str());
 	};
 
 	const char *name = obs_source_get_name(source);
