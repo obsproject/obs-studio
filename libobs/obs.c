@@ -886,20 +886,40 @@ static void obs_free_graphics(void)
 	}
 }
 
-void set_monitoring_duplication_source(void *param)
+static void set_monitoring_duplication_source(void *param)
 {
-	obs_source_t *src = param;
+	obs_weak_source_t *source = param;
 	struct obs_core_audio *audio = &obs->audio;
 
-	audio->monitoring_duplicating_source = src;
+	obs_weak_source_release(audio->monitoring_duplicating_source);
+	audio->monitoring_duplicating_source = source;
+}
+
+static void clear_monitoring_duplication_source(void *param)
+{
+	obs_weak_source_t *source = param;
+	struct obs_core_audio *audio = &obs->audio;
+
+	if (audio->monitoring_duplicating_source == source) {
+		obs_weak_source_release(audio->monitoring_duplicating_source);
+		audio->monitoring_duplicating_source = NULL;
+		blog(LOG_INFO, "Deduplication logic stopped.");
+	}
+
+	obs_weak_source_release(source);
 }
 
 static void apply_monitoring_deduplication(void *ignored, calldata_t *cd)
 {
 	UNUSED_PARAMETER(ignored);
 	obs_source_t *src = calldata_ptr(cd, "source");
+	obs_source_t *cleared_src = calldata_ptr(cd, "cleared_source");
+	obs_weak_source_t *weak = obs_source_get_weak_source(src ? src : cleared_src);
+	if (!weak)
+		return;
 
-	obs_queue_task(OBS_TASK_AUDIO, set_monitoring_duplication_source, src, false);
+	obs_task_t task = src ? set_monitoring_duplication_source : clear_monitoring_duplication_source;
+	obs_queue_task(OBS_TASK_AUDIO, task, weak, false);
 }
 
 static void set_audio_thread(void *unused);
@@ -923,7 +943,7 @@ static bool obs_init_audio(struct audio_output_info *ai)
 	audio->monitoring_device_id = bstrdup("default");
 	audio->monitoring_duplicating_source = NULL;
 
-	signal_handler_add(obs->signals, "void deduplication_changed(ptr source)");
+	signal_handler_add(obs->signals, "void deduplication_changed(ptr source, ptr cleared_source)");
 	signal_handler_connect(obs->signals, "deduplication_changed", apply_monitoring_deduplication, NULL);
 
 	errorcode = audio_output_open(&audio->audio, ai);
@@ -963,6 +983,13 @@ static void obs_free_audio(void)
 	monitoring_mix_destroy(audio->monitoring_mix);
 	audio->monitoring_mix = NULL;
 
+	while (audio->tasks.size) {
+		struct obs_task_info info;
+		deque_pop_front(&audio->tasks, &info, sizeof(info));
+		if (info.task == set_monitoring_duplication_source || info.task == clear_monitoring_duplication_source)
+			obs_weak_source_release(info.param);
+	}
+	obs_weak_source_release(audio->monitoring_duplicating_source);
 	deque_free(&audio->tasks);
 	pthread_mutex_destroy(&audio->task_mutex);
 	pthread_mutex_destroy(&audio->monitoring_mutex);
