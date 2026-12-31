@@ -4,6 +4,7 @@
 
 #include <obs.hpp>
 #include <components/AlignmentSelector.hpp>
+#include <mediators/Canvas.hpp>
 
 #include <QDialog>
 #include <QPointer>
@@ -28,6 +29,8 @@ private:
 
 	bool ignoreTransformSignal = false;
 	bool ignoreItemChange = false;
+
+	std::shared_ptr<OBS::mediator::Canvas> mediator;
 
 	template<typename Widget, typename WidgetParent, typename... SignalArgs, typename... SlotArgs>
 	void hookWidget(Widget *widget, void (WidgetParent::*signal)(SignalArgs...),
@@ -54,10 +57,14 @@ private slots:
 	void onCropChanged();
 	void setEnabled(bool enable);
 
+	void attachMediator(std::shared_ptr<OBS::mediator::Canvas> mediator);
+	void onMediatorRemoved();
+
 public:
 	OBSBasicTransform(OBSSceneItem item, OBSBasic *parent);
 	~OBSBasicTransform();
 
 public slots:
 	void onSceneChanged(QListWidgetItem *current, QListWidgetItem *prev);
+	void setSceneWeak(OBSWeakSource weak);
 };
