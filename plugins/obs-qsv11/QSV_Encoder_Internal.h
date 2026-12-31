@@ -60,6 +60,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "QSV_Encoder.h"
 #include "common_utils.h"
 
+#include <deque>
 #include <vector>
 
 class QSV_Encoder_Internal {
@@ -128,6 +129,13 @@ private:
 	int m_nTaskIdx;
 	int m_nFirstSyncTask;
 	mfxBitstream m_outBitstream;
+	struct PendingBitstream {
+		mfxBitstream bs;
+		std::vector<mfxU8> data;
+	};
+	std::deque<PendingBitstream> m_pending;
+	void QueueBitstream(mfxBitstream &bs);
+	void OutputPending(mfxBitstream **pBS);
 	bool m_bUseD3D11;
 	bool m_bUseTexAlloc;
 	static mfxU16 g_numEncodersOpen;
