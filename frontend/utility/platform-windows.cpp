@@ -330,14 +330,13 @@ RunOnceMutex CheckIfAlreadyRunning(bool &already_running)
 		}
 	}
 
-	HANDLE h = OpenMutexW(SYNCHRONIZE, false, wname.Get());
-	already_running = !!h;
+	const HANDLE mutexHandle{CreateMutexExW(nullptr, wname.Get(), 0, SYNCHRONIZE)};
+	const DWORD lastError{GetLastError()};
 
-	if (!already_running) {
-		h = CreateMutexW(nullptr, false, wname.Get());
-	}
+	// Creating an existing mutex is successful but also sets ERROR_ALREADY_EXISTS
+	already_running = (mutexHandle && lastError == ERROR_ALREADY_EXISTS);
 
-	RunOnceMutex rom(h ? new RunOnceMutexData(h) : nullptr);
+	RunOnceMutex rom(mutexHandle ? new RunOnceMutexData(mutexHandle) : nullptr);
 	return rom;
 }
 
