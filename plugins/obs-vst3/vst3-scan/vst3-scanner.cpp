@@ -32,6 +32,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <werapi.h>
 #endif
 
 VST3Scanner *list;
@@ -211,7 +212,10 @@ int main(int argc, char *argv[])
 #ifdef _WIN32
 	char **argv;
 
-	SetErrorMode(SEM_FAILCRITICALERRORS);
+	_set_error_mode(_OUT_TO_STDERR);
+	_set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+	WerSetFlags(WER_FAULT_REPORTING_NO_UI);
+	SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
 	SetSearchPathMode(BASE_SEARCH_PATH_ENABLE_SAFE_SEARCHMODE | BASE_SEARCH_PATH_PERMANENT);
 	SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
 	SetDllDirectoryW(L"");

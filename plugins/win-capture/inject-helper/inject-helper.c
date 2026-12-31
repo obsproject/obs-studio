@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <wchar.h>
 #include <windows.h>
+#include <werapi.h>
 #include <shellapi.h>
 #include <stdbool.h>
 #ifdef OBS_LEGACY
@@ -96,7 +97,10 @@ int main(void)
 	LPWSTR *argv;
 	int ret = INJECT_ERROR_INVALID_PARAMS;
 
-	SetErrorMode(SEM_FAILCRITICALERRORS);
+	_set_error_mode(_OUT_TO_STDERR);
+	_set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+	WerSetFlags(WER_FAULT_REPORTING_NO_UI);
+	SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
 	SetSearchPathMode(BASE_SEARCH_PATH_ENABLE_SAFE_SEARCHMODE | BASE_SEARCH_PATH_PERMANENT);
 	SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
 	SetDllDirectoryW(L"");

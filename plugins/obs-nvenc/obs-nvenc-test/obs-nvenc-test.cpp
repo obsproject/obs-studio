@@ -8,6 +8,13 @@
 #include <ffnvcodec/nvEncodeAPI.h>
 #include <ffnvcodec/dynlink_loader.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#include <werapi.h>
+#endif
+
+#include <stdlib.h>
+
 /*
  * Utility to check for NVENC support and capabilities.
  * Will check all GPUs and return INI-formatted results based on highest capability of all devices.
@@ -565,6 +572,16 @@ int check_thread()
 
 int main(int, char **)
 {
+#ifdef _WIN32
+	_set_error_mode(_OUT_TO_STDERR);
+	_set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+	WerSetFlags(WER_FAULT_REPORTING_NO_UI);
+	SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+	SetSearchPathMode(BASE_SEARCH_PATH_ENABLE_SAFE_SEARCHMODE | BASE_SEARCH_PATH_PERMANENT);
+	SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+	SetDllDirectoryW(L"");
+#endif
+
 	future<int> f = async(launch::async, check_thread);
 	future_status status = f.wait_for(2.5s);
 
