@@ -6,6 +6,9 @@ struct sndio_thr_data {
 	struct obs_source_audio out;
 	struct sio_hdl *hdl;
 	struct sio_par par;
+	int64_t recpos;
+	int64_t readpos;
+	uint64_t movets;
 	int sock;
 };
 
