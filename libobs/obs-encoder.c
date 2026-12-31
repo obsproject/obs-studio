@@ -679,7 +679,7 @@ static inline bool obs_encoder_initialize_internal(obs_encoder_t *encoder)
 	}
 
 	if (encoder_active(encoder))
-		return true;
+		return !os_atomic_load_bool(&encoder->gpu_encode_failed);
 	if (encoder->initialized)
 		return true;
 
@@ -699,6 +699,9 @@ static inline bool obs_encoder_initialize_internal(obs_encoder_t *encoder)
 	if (encoder->orig_info.type == OBS_ENCODER_AUDIO)
 		intitialize_audio_encoder(encoder);
 
+	/* An output may still be connecting with the failed encoder. Only a
+	 * successful reinitialization makes it usable again. */
+	os_atomic_set_bool(&encoder->gpu_encode_failed, false);
 	encoder->initialized = true;
 	return true;
 }
@@ -1369,26 +1372,64 @@ static inline void send_packet(struct obs_encoder *encoder, struct encoder_callb
 	profile_end(send_packet_name);
 }
 
+static void stop_encoder_output(obs_output_t *output)
+{
+	obs_output_force_stop(output);
+
+	pthread_mutex_lock(&output->interleaved_mutex);
+	output->info.encoded_packet(output->context.data, NULL);
+	pthread_mutex_unlock(&output->interleaved_mutex);
+}
+
+static void stop_gpu_encoder_output(void *data)
+{
+	obs_output_t *output = data;
+	if (os_atomic_load_bool(&output->gpu_stop_queued) && os_atomic_load_bool(&output->data_active))
+		stop_encoder_output(output);
+	obs_output_release(output);
+}
+
+void obs_output_stop_on_gpu_error(obs_output_t *output)
+{
+	/* Activation and full_stop can observe the same failure concurrently.
+	 * Only the first observer should queue a stop for this capture. */
+	if (!os_atomic_load_bool(&output->active) || !os_atomic_load_bool(&output->data_active) ||
+	    os_atomic_exchange_bool(&output->gpu_stop_queued, true))
+		return;
+
+	/* Output teardown can synchronously wait for the GPU thread. If the
+	 * last reference is already gone, obs_output_destroy delivers the NULL. */
+	if (obs_output_get_ref(output))
+		obs_queue_task(OBS_TASK_DESTROY, stop_gpu_encoder_output, output, false);
+	else
+		os_event_signal(output->capture_ending_event);
+}
+
 void full_stop(struct obs_encoder *encoder)
 {
-	if (encoder) {
-		pthread_mutex_lock(&encoder->outputs_mutex);
-		for (size_t i = 0; i < encoder->outputs.num; i++) {
-			struct obs_output *output = encoder->outputs.array[i];
-			obs_output_force_stop(output);
+	if (!encoder)
+		return;
 
-			pthread_mutex_lock(&output->interleaved_mutex);
-			output->info.encoded_packet(output->context.data, NULL);
-			pthread_mutex_unlock(&output->interleaved_mutex);
-		}
-		pthread_mutex_unlock(&encoder->outputs_mutex);
-
-		pthread_mutex_lock(&encoder->callbacks_mutex);
-		da_free(encoder->callbacks);
-		pthread_mutex_unlock(&encoder->callbacks_mutex);
-
-		remove_connection(encoder, false);
+	const bool gpu_failed = os_atomic_load_bool(&encoder->gpu_encode_failed);
+	pthread_mutex_lock(&encoder->outputs_mutex);
+	for (size_t i = 0; i < encoder->outputs.num; i++) {
+		obs_output_t *output = encoder->outputs.array[i];
+		if (gpu_failed)
+			obs_output_stop_on_gpu_error(output);
+		else
+			stop_encoder_output(output);
 	}
+	pthread_mutex_unlock(&encoder->outputs_mutex);
+
+	/* Leave the callbacks intact so the last obs_encoder_stop disconnects the GPU encoder. */
+	if (gpu_failed)
+		return;
+
+	pthread_mutex_lock(&encoder->callbacks_mutex);
+	da_free(encoder->callbacks);
+	pthread_mutex_unlock(&encoder->callbacks_mutex);
+
+	remove_connection(encoder, false);
 }
 
 void send_off_encoder_packet(obs_encoder_t *encoder, bool success, bool received, struct encoder_packet *pkt)

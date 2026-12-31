@@ -67,6 +67,9 @@ static void *gpu_encode_thread(void *data)
 		video_output_inc_texture_frames(video->video);
 
 		for (size_t i = 0; i < video->gpu_encoders.num; i++) {
+			if (os_atomic_load_bool(&video->gpu_encoders.array[i]->gpu_encode_failed))
+				continue;
+
 			obs_encoder_t *encoder = obs_encoder_get_ref(video->gpu_encoders.array[i]);
 			if (encoder)
 				da_push_back(encoders, &encoder);
@@ -187,6 +190,8 @@ static void *gpu_encode_thread(void *data)
 				ept->fer = fer_ts;
 			}
 
+			if (!success)
+				os_atomic_set_bool(&encoder->gpu_encode_failed, true);
 			send_off_encoder_packet(encoder, success, received, &pkt);
 
 			lock_key = next_key;

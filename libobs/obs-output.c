@@ -232,6 +232,8 @@ obs_output_t *obs_output_create(const char *id, const char *name, obs_data_t *se
 	if (!flag_encoded(output)) {
 		output->video = obs_get_video();
 		output->audio = obs_get_audio();
+	} else if (flag_video(output) && os_event_init(&output->capture_ending_event, OS_EVENT_TYPE_MANUAL) != 0) {
+		goto fail;
 	}
 	if (output->info.get_defaults)
 		output->info.get_defaults(output->context.settings);
@@ -296,8 +298,21 @@ void obs_output_destroy(obs_output_t *output)
 
 		blog(LOG_DEBUG, "output '%s' destroyed", output->context.name);
 
-		if (output->valid && active(output))
+		if (output->valid && active(output)) {
 			obs_output_actual_stop(output, true, 0);
+
+			/* Either capture ends normally, or full_stop cannot retain this
+			 * output and hands the final NULL packet to the destroying thread. */
+			if (output->capture_ending_event && os_atomic_load_bool(&output->data_active))
+				os_event_wait(output->capture_ending_event);
+			if (os_atomic_load_bool(&output->gpu_stop_queued) &&
+			    os_atomic_load_bool(&output->data_active)) {
+				pthread_mutex_lock(&output->interleaved_mutex);
+				if (os_atomic_load_bool(&output->data_active))
+					output->info.encoded_packet(output->context.data, NULL);
+				pthread_mutex_unlock(&output->interleaved_mutex);
+			}
+		}
 
 		os_event_wait(output->stopping_event);
 		if (data_capture_ending(output))
@@ -336,6 +351,7 @@ void obs_output_destroy(obs_output_t *output)
 
 		clear_raw_audio_buffers(output);
 
+		os_event_destroy(output->capture_ending_event);
 		os_event_destroy(output->stopping_event);
 		pthread_mutex_destroy(&output->pause.mutex);
 		pthread_mutex_destroy(&output->interleaved_mutex);
@@ -2794,6 +2810,9 @@ bool obs_output_begin_data_capture(obs_output_t *output, uint32_t flags)
 	if (flag_video(output) && flag_audio(output))
 		pair_encoders(output);
 
+	os_atomic_set_bool(&output->gpu_stop_queued, false);
+	if (output->capture_ending_event)
+		os_event_reset(output->capture_ending_event);
 	os_atomic_set_bool(&output->data_active, true);
 	hook_data_capture(output);
 
@@ -2804,6 +2823,16 @@ bool obs_output_begin_data_capture(obs_output_t *output, uint32_t flags)
 
 	do_output_signal(output, "activate");
 	os_atomic_set_bool(&output->active, true);
+
+	/* A shared encoder may have failed after initialization, while this
+	 * output was connecting and not yet eligible for full_stop. */
+	for (size_t i = 0; i < MAX_OUTPUT_VIDEO_ENCODERS; i++) {
+		obs_encoder_t *encoder = output->video_encoders[i];
+		if (encoder && os_atomic_load_bool(&encoder->gpu_encode_failed)) {
+			obs_output_stop_on_gpu_error(output);
+			break;
+		}
+	}
 
 	if (reconnecting(output)) {
 		signal_reconnect_success(output);
@@ -2920,6 +2949,8 @@ static void obs_output_end_data_capture_internal(obs_output_t *output, bool sign
 	}
 
 	os_atomic_set_bool(&output->data_active, false);
+	if (output->capture_ending_event)
+		os_event_signal(output->capture_ending_event);
 
 	if (flag_video(output))
 		log_frame_info(output);

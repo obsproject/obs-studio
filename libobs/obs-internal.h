@@ -1231,12 +1231,14 @@ struct obs_output {
 	DARRAY(struct keyframe_group_data) keyframe_group_tracking;
 	bool received_audio;
 	volatile bool data_active;
+	volatile bool gpu_stop_queued;
 	volatile bool end_data_capture_thread_active;
 	int64_t video_offsets[MAX_OUTPUT_VIDEO_ENCODERS];
 	int64_t audio_offsets[MAX_OUTPUT_AUDIO_ENCODERS];
 	int64_t highest_audio_ts;
 	int64_t highest_video_ts[MAX_OUTPUT_VIDEO_ENCODERS];
 	pthread_t end_data_capture_thread;
+	os_event_t *capture_ending_event;
 	os_event_t *stopping_event;
 	pthread_mutex_t interleaved_mutex;
 	DARRAY(struct encoder_packet) interleaved_packets;
@@ -1329,6 +1331,7 @@ extern bool obs_output_delay_start(obs_output_t *output);
 extern void obs_output_delay_stop(obs_output_t *output);
 extern bool obs_output_actual_start(obs_output_t *output);
 extern void obs_output_actual_stop(obs_output_t *output, bool force, uint64_t ts);
+extern void obs_output_stop_on_gpu_error(obs_output_t *output);
 
 extern const struct obs_output_info *find_output(const char *id);
 
@@ -1399,6 +1402,7 @@ struct obs_encoder {
 
 	volatile bool active;
 	volatile bool paused;
+	volatile bool gpu_encode_failed;
 	bool initialized;
 
 	/* indicates ownership of the info.id buffer */
