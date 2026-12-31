@@ -344,7 +344,7 @@
          <number>0</number>
         </property>
         <property name="class" stdset="0">
-         <string>dialog-row</string>
+         <string>dialog-buttons</string>
         </property>
         <layout class="QHBoxLayout" name="horizontalLayout_3">
          <property name="spacing">
@@ -365,10 +365,10 @@
          <item>
           <widget class="QFrame" name="footer">
            <property name="frameShape">
-            <enum>QFrame::NoFrame</enum>
+            <enum>QFrame::Shape::NoFrame</enum>
            </property>
            <property name="frameShadow">
-            <enum>QFrame::Plain</enum>
+            <enum>QFrame::Shadow::Plain</enum>
            </property>
            <property name="lineWidth">
             <number>0</number>
@@ -395,7 +395,7 @@
             <item>
              <widget class="QDialogButtonBox" name="buttonBox">
               <property name="standardButtons">
-               <set>QDialogButtonBox::Cancel|QDialogButtonBox::Ok</set>
+               <set>QDialogButtonBox::StandardButton::Cancel|QDialogButtonBox::StandardButton::Ok</set>
               </property>
              </widget>
             </item>
