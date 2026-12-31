@@ -89,7 +89,8 @@ add_compile_definitions(
 # Visual Studio sets "/LTCG:INCREMENTAL" when "Whole Program Optimization" is enabled for a x86 or x64 target. To
 # ensure "proper" link-time optimization, the LTCG flag has to be explicitly added here.
 add_link_options(
-  $<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:/LTCG>
+  $<$<AND:$<CONFIG:Release>,$<BOOL:${CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE}>>:/LTCG>
+  $<$<AND:$<CONFIG:MinSizeRel>,$<BOOL:${CMAKE_INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL}>>:/LTCG>
   $<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:/OPT:REF>
   $<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:/OPT:ICF>
   $<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:/EMITTOOLVERSIONINFO:NO>
