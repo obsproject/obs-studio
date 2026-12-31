@@ -9,10 +9,13 @@
 #include <dxgi.h>
 #include <d3d11.h>
 #include <d3d11_1.h>
+#include <werapi.h>
 
 #include <vector>
 #include <string>
 #include <map>
+
+#include <stdlib.h>
 
 using namespace amf;
 
@@ -119,6 +122,14 @@ try {
 	ComPtr<IDXGIFactory> factory;
 	AMF_RESULT res;
 	HRESULT hr;
+
+	_set_error_mode(_OUT_TO_STDERR);
+	_set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+	WerSetFlags(WER_FAULT_REPORTING_NO_UI);
+	SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+	SetSearchPathMode(BASE_SEARCH_PATH_ENABLE_SAFE_SEARCHMODE | BASE_SEARCH_PATH_PERMANENT);
+	SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+	SetDllDirectoryW(L"");
 
 	HANDLE hMainThread;
 	DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &hMainThread, 0, FALSE,

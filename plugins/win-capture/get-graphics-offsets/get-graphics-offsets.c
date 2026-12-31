@@ -1,6 +1,8 @@
 #include <inttypes.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <windows.h>
+#include <werapi.h>
 #include "get-graphics-offsets.h"
 
 int main(int argc, char *argv[])
@@ -10,16 +12,19 @@ int main(int argc, char *argv[])
 	struct dxgi_offsets dxgi = {0};
 	struct dxgi_offsets2 dxgi2 = {0};
 
+	_set_error_mode(_OUT_TO_STDERR);
+	_set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+	WerSetFlags(WER_FAULT_REPORTING_NO_UI);
+	SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+	SetSearchPathMode(BASE_SEARCH_PATH_ENABLE_SAFE_SEARCHMODE | BASE_SEARCH_PATH_PERMANENT);
+	SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+	SetDllDirectoryW(L"");
+
 	WNDCLASSA wc = {0};
 	wc.style = CS_OWNDC;
 	wc.hInstance = GetModuleHandleA(NULL);
 	wc.lpfnWndProc = (WNDPROC)DefWindowProcA;
 	wc.lpszClassName = DUMMY_WNDCLASS;
-
-	SetErrorMode(SEM_FAILCRITICALERRORS);
-	SetSearchPathMode(BASE_SEARCH_PATH_ENABLE_SAFE_SEARCHMODE | BASE_SEARCH_PATH_PERMANENT);
-	SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-	SetDllDirectoryW(L"");
 
 	if (!RegisterClassA(&wc)) {
 		printf("failed to register '%s'\n", DUMMY_WNDCLASS);
