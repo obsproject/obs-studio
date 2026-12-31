@@ -475,9 +475,10 @@ static void ffmpeg_source_update(void *data, obs_data_t *settings)
 	if (s->speed_percent < 1 || s->speed_percent > 200)
 		s->speed_percent = 100;
 
-	if (s->media && should_restart_media) {
+	if (should_restart_media) {
 		media_playback_destroy(s->media);
 		s->media = NULL;
+		obs_source_preload_video(s->source, NULL);
 	}
 
 	/* directly set options if media is playing */
