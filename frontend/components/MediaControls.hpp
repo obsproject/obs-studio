@@ -63,7 +63,7 @@ private slots:
 	void MoveSliderBackwards(int seconds = 5);
 
 	void UpdateSlideCounter();
-	void UpdateLabels(int val);
+	void UpdateLabels(int64_t time);
 
 public slots:
 	void PlayMedia();
