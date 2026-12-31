@@ -1056,6 +1056,10 @@ bool WASAPISource::ProcessCaptureData()
 			return false;
 		}
 
+		if (res == AUDCLNT_S_BUFFER_EMPTY) {
+			break;
+		}
+
 		if (!sawBadTimestamp && flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR) {
 			blog(LOG_WARNING, "[WASAPISource::ProcessCaptureData]"
 					  " Timestamp error!");
