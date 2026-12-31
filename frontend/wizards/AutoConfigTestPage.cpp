@@ -773,17 +773,10 @@ void AutoConfigTestPage::FindIdealHardwareResolution()
 {
 	int baseCX = autoConfig()->baseResolutionCX;
 	int baseCY = autoConfig()->baseResolutionCY;
-	CalcBaseRes(baseCX, baseCY);
 
 	vector<Result> results;
 
-	int pcores = os_get_physical_cores();
-	int maxDataRate;
-	if (pcores >= 4) {
-		maxDataRate = 1920 * 1200 * 60 + 1000;
-	} else {
-		maxDataRate = 1280 * 720 * 30 + 1000;
-	}
+	const int maxDataRate = 3840 * 2160 * 60;
 
 	auto testRes = [&](int cy, int fps_num, int fps_den, bool force) {
 		if (cy > baseCY) {
@@ -808,18 +801,7 @@ void AutoConfigTestPage::FindIdealHardwareResolution()
 			return;
 		}
 
-		AutoConfig::Encoder encType = autoConfig()->streamingEncoder;
-		bool nvenc = encType == AutoConfig::Encoder::NVENC;
-
 		int minBitrate = EstimateMinBitrate(cx, cy, fps_num, fps_den);
-
-		/* most hardware encoders don't have a good quality to bitrate
-		 * ratio, so increase the minimum bitrate estimate for them.
-		 * NVENC currently is the exception because of the improvements
-		 * its made to its quality in recent generations. */
-		if (!nvenc) {
-			minBitrate = minBitrate * 114 / 100;
-		}
 
 		if (autoConfig()->type == AutoConfig::Type::Recording) {
 			force = true;
@@ -829,42 +811,36 @@ void AutoConfigTestPage::FindIdealHardwareResolution()
 		}
 	};
 
-	if (autoConfig()->specificFPSNum && autoConfig()->specificFPSDen) {
-		testRes(2160, 0, 0, false);
-		testRes(1440, 0, 0, false);
-		testRes(1080, 0, 0, false);
-		testRes(720, 0, 0, false);
-		testRes(480, 0, 0, false);
-		testRes(360, 0, 0, false);
-		testRes(240, 0, 0, true);
-	} else {
-		testRes(2160, 60, 1, false);
-		testRes(2160, 30, 1, false);
-		testRes(1440, 60, 1, false);
-		testRes(1440, 30, 1, false);
-		testRes(1080, 60, 1, false);
-		testRes(1080, 30, 1, false);
-		testRes(720, 60, 1, false);
-		testRes(720, 30, 1, false);
-		testRes(480, 60, 1, false);
-		testRes(480, 30, 1, false);
-		testRes(360, 60, 1, false);
-		testRes(360, 30, 1, false);
-		testRes(240, 60, 1, false);
-		testRes(240, 30, 1, true);
+	// Later logic and testRes needs a unique, in-order test list
+	vector<int> testResolutions{baseCY, 2160, 1440, 1080, 936, 864, 720, 480, 360, 240};
+	sort(testResolutions.begin(), testResolutions.end(), greater{});
+	testResolutions.erase(unique(testResolutions.begin(), testResolutions.end()), testResolutions.end());
+
+	for (const int resY : testResolutions) {
+		bool forceConfig = resY == testResolutions.back();
+		if (autoConfig()->specificFPSNum && autoConfig()->specificFPSDen) {
+			testRes(resY, 0, 0, forceConfig);
+		} else {
+			testRes(resY, 60, 1, forceConfig);
+			testRes(resY, 30, 1, forceConfig);
+		}
 	}
 
-	int minArea = 960 * 540 + 1000;
+	// Ordering by bitrate produces the least surprising results
+	std::sort(results.begin(), results.end(), [](const Result &a, const Result &b) {
+		const long double bitrateA = EstimateMinBitrate(a.cx, a.cy, a.fps_num, a.fps_den);
+		const long double bitrateB = EstimateMinBitrate(b.cx, b.cy, b.fps_num, b.fps_den);
+		return bitrateA > bitrateB;
+	});
 
-	if (!autoConfig()->specificFPSNum && autoConfig()->preferHighFPS && results.size() > 1) {
-		Result &result1 = results[0];
-		Result &result2 = results[1];
-
-		if (result1.fps_num == 30 && result2.fps_num == 60) {
-			int nextArea = result2.cx * result2.cy;
-			if (nextArea >= minArea) {
-				results.erase(results.begin());
-			}
+	if (!autoConfig()->specificFPSNum && results.size() > 1) {
+		if (autoConfig()->preferHighFPS) {
+			sort(results.begin(), results.end(), [](const Result &a, const Result &b) {
+				return (a.fps_num / a.fps_den) > (b.fps_num / b.fps_den);
+			});
+		} else { // prefer high res
+			sort(results.begin(), results.end(),
+			     [](const Result &a, const Result &b) { return a.cy > b.cy; });
 		}
 	}
 
