@@ -48,6 +48,7 @@ struct API_AVAILABLE(macos(12.5)) screen_capture {
 
     SCStream *disp;
     SCStreamConfiguration *stream_properties;
+    CMTime pending_frame_interval;
     SCShareableContent *shareable_content;
     ScreenCaptureDelegate *capture_delegate;
 
