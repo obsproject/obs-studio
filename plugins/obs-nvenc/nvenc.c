@@ -795,12 +795,12 @@ static bool init_encoder(struct nvenc_data *enc, enum codec_type codec, obs_data
 	enc->in_format = get_preferred_format(pref_format);
 
 	if (enc->in_format == VIDEO_FORMAT_I444 && !support_444) {
-		NV_FAIL(obs_module_text("444Unsupported"));
+		NV_FAIL("%s", obs_module_text("444Unsupported"));
 		return false;
 	}
 
 	if (is_10_bit(enc) && !support_10bit) {
-		NV_FAIL(obs_module_text("10bitUnsupported"));
+		NV_FAIL("%s", obs_module_text("10bitUnsupported"));
 		return false;
 	}
 
@@ -812,7 +812,7 @@ static bool init_encoder(struct nvenc_data *enc, enum codec_type codec, obs_data
 		switch (voi->colorspace) {
 		case VIDEO_CS_2100_PQ:
 		case VIDEO_CS_2100_HLG:
-			NV_FAIL(obs_module_text("8bitUnsupportedHdr"));
+			NV_FAIL("%s", obs_module_text("8bitUnsupportedHdr"));
 			return false;
 		default:
 			break;
