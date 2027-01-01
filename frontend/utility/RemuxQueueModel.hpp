@@ -50,6 +50,7 @@ public:
 	bool setData(const QModelIndex &index, const QVariant &value, int role);
 
 	QFileInfoList checkForOverwrites() const;
+	QFileInfoList checkForFileConflicts() const;
 	bool checkForErrors() const;
 	void beginProcessing();
 	void endProcessing();
