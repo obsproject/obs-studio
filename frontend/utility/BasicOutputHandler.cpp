@@ -372,11 +372,6 @@ void BasicOutputHandler::UpdateVirtualCamOutputSource()
 
 void BasicOutputHandler::DestroyVirtualCamView()
 {
-	if (main->vcamConfig.type == VCamOutputType::ProgramView) {
-		virtualCamVideo = nullptr;
-		return;
-	}
-
 	obs_view_remove(virtualCamView);
 	obs_view_set_source(virtualCamView, 0, nullptr);
 	virtualCamVideo = nullptr;
