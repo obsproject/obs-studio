@@ -47,11 +47,24 @@ static uint64_t tick_sources(uint64_t cur_time, uint64_t last_time)
 
 	pthread_mutex_lock(&data->draw_callbacks_mutex);
 
-	for (size_t i = data->tick_callbacks.num; i > 0; i--) {
-		struct tick_callback *callback;
-		callback = data->tick_callbacks.array + (i - 1);
-		callback->tick(callback->param, seconds);
+	DARRAY(struct tick_callback) callbacks = {0};
+	da_copy(callbacks, data->tick_callbacks);
+
+	for (size_t i = callbacks.num; i > 0; i--) {
+		struct tick_callback callback = callbacks.array[i - 1];
+		bool registered = false;
+		for (size_t j = 0; j < data->tick_callbacks.num; j++) {
+			struct tick_callback *live = data->tick_callbacks.array + j;
+			if (live->tick == callback.tick && live->param == callback.param) {
+				registered = true;
+				break;
+			}
+		}
+		if (registered)
+			callback.tick(callback.param, seconds);
 	}
+
+	da_free(callbacks);
 
 	pthread_mutex_unlock(&data->draw_callbacks_mutex);
 
