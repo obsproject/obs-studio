@@ -2,6 +2,10 @@ if(NOT TARGET OBS::blake2)
   add_subdirectory("${CMAKE_SOURCE_DIR}/deps/blake2" "${CMAKE_BINARY_DIR}/deps/blake2")
 endif()
 
+if(NOT TARGET OBS::mldsa-native)
+  add_subdirectory("${CMAKE_SOURCE_DIR}/deps/mldsa-native" "${CMAKE_BINARY_DIR}/deps/mldsa-native")
+endif()
+
 if(NOT TARGET OBS::w32-pthreads)
   add_subdirectory("${CMAKE_SOURCE_DIR}/deps/w32-pthreads" "${CMAKE_BINARY_DIR}/deps/w32-pthreads")
 endif()
@@ -23,6 +27,8 @@ target_sources(
     utility/AutoUpdateThread.cpp
     utility/AutoUpdateThread.hpp
     utility/CrashHandler_Windows.cpp
+    utility/FetchAndVerify.cpp
+    utility/FetchAndVerify.hpp
     utility/NativeEventFilter_Windows.cpp
     utility/WhatsNewBrowserInitThread.cpp
     utility/WhatsNewBrowserInitThread.hpp
@@ -49,6 +55,7 @@ target_link_libraries(
   PRIVATE
     crypt32
     OBS::blake2
+    OBS::mldsa-native
     OBS::updater-manifest
     OBS::w32-pthreads
     MbedTLS::mbedtls
