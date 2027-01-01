@@ -1097,6 +1097,32 @@
                 "h264"
             ]
         },
+	        {
+            "name": "Fracktron Live",
+            "common": false,
+            "servers": [
+                {
+                    "name": "US East (Primary)",
+                    "url": "rtmp://fracktron.com:1935/live"
+                }
+            ],
+            "recommended": {
+                "keyint": 1,
+                "bframes": 0,
+                "max video bitrate": 12000,
+                "max audio bitrate": 320
+            },
+            "supported video codecs": [
+                "h264"
+            ],
+            "supported audio codecs": [
+                "aac"
+            ],
+            "stream_key_link": "https://fracktron.com/live/",
+            "multitrack_video_name": "Fracktron Multitrack Video",
+            "multitrack_video_configuration_url": "https://fracktron.com/auth/api/obs/multitrack-config",
+            "multitrack_video_learn_more_link": "https://fracktron.com/privacy/"
+        },
         {
             "name": "Lahzenegar - StreamG | لحظه‌نگار - استریمجی",
             "servers": [
