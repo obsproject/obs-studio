@@ -286,8 +286,7 @@ inline bool AdvancedOutput::allowsMultiTrack()
 	if (!protocol) {
 		return false;
 	}
-	return astrcmpi_n(protocol, SRT_PROTOCOL, strlen(SRT_PROTOCOL)) == 0 ||
-	       astrcmpi_n(protocol, RIST_PROTOCOL, strlen(RIST_PROTOCOL)) == 0;
+	return ProtocolAllowsMultiTrack(protocol);
 }
 
 inline void AdvancedOutput::SetupStreaming()
