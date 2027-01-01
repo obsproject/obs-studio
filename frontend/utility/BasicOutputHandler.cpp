@@ -458,7 +458,8 @@ std::shared_future<void> BasicOutputHandler::SetupMultitrackVideo(obs_service_t 
 								  std::function<void(std::optional<bool>)> continuation)
 {
 	auto start_streaming_guard = std::make_shared<StartMultitrackVideoStreamingGuard>();
-	if (!multitrackVideo) {
+	const char *protocol = obs_service_get_protocol(service);
+	if (!multitrackVideo || !protocol || strncmp(protocol, "RTMP", 4) != 0) {
 		continuation(std::nullopt);
 		return start_streaming_guard->GetFuture();
 	}
@@ -536,6 +537,8 @@ std::shared_future<void> BasicOutputHandler::SetupMultitrackVideo(obs_service_t 
 			if (!error->ShowDialog(main, multitrack_video_name)) {
 				return continuation(false);
 			}
+			// Reconnect the single-track output signals disconnected above.
+			outputType.clear();
 			return continuation(std::nullopt);
 		}
 

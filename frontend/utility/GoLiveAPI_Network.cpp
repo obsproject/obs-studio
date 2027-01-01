@@ -9,6 +9,7 @@
 
 #include <QMessageBox>
 #include <QThreadPool>
+#include <QUrl>
 #include <nlohmann/json.hpp>
 #include <qstring.h>
 
@@ -94,8 +95,11 @@ GoLiveApi::Config DownloadGoLiveConfig(QWidget *parent, QString url, const GoLiv
 						      5);      // timeout in seconds
 
 	if (!encodeConfigDownloadedOk) {
-		throw MultitrackVideoError::warning(
-			QTStr("FailedToStartStream.ConfigRequestFailed").arg(url, libraryError.c_str()));
+		auto display_url =
+			QUrl(url).toDisplayString(QUrl::RemoveUserInfo | QUrl::RemoveQuery | QUrl::RemoveFragment);
+		throw MultitrackVideoError::warning(QTStr("FailedToStartStream.ConfigRequestFailed")
+							    .arg(display_url.toHtmlEscaped(),
+								 QString::fromStdString(libraryError).toHtmlEscaped()));
 	}
 	try {
 		auto data = json::parse(encodeConfigText);
