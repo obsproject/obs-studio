@@ -168,6 +168,13 @@ static void OBSDeactivateVirtualCam(void *data, calldata_t * /* params */)
 	output->DestroyVirtualCamView();
 }
 
+/* A video reset frees the video the output was holding, so hand it the new one. */
+static void OBSVirtualCamVideoReset(void *data, calldata_t * /* params */)
+{
+	BasicOutputHandler *output = static_cast<BasicOutputHandler *>(data);
+	obs_output_set_media(output->virtualCam, obs_get_video(), obs_get_audio());
+}
+
 bool return_first_id(void *data, const char *id)
 {
 	const char **output = (const char **)data;
@@ -230,6 +237,7 @@ BasicOutputHandler::BasicOutputHandler(OBSBasic *main_) : main(main_)
 		startVirtualCam.Connect(signal, "start", OBSStartVirtualCam, this);
 		stopVirtualCam.Connect(signal, "stop", OBSStopVirtualCam, this);
 		deactivateVirtualCam.Connect(signal, "deactivate", OBSDeactivateVirtualCam, this);
+		virtualCamVideoReset.Connect(obs_get_signal_handler(), "video_reset", OBSVirtualCamVideoReset, this);
 	}
 
 	auto service = main_->GetService();
@@ -376,6 +384,9 @@ void BasicOutputHandler::DestroyVirtualCamView()
 		virtualCamVideo = nullptr;
 		return;
 	}
+
+	/* Removing the view frees its video, so the output must stop referencing the view's video first. */
+	obs_output_set_media(virtualCam, obs_get_video(), obs_get_audio());
 
 	obs_view_remove(virtualCamView);
 	obs_view_set_source(virtualCamView, 0, nullptr);

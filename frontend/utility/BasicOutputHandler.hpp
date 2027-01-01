@@ -60,6 +60,7 @@ struct BasicOutputHandler {
 	OBSSignal startVirtualCam;
 	OBSSignal stopVirtualCam;
 	OBSSignal deactivateVirtualCam;
+	OBSSignal virtualCamVideoReset;
 	OBSSignal streamDelayStarting;
 	OBSSignal streamStopping;
 	OBSSignal recordStopping;
