@@ -49,7 +49,6 @@ bool HTTPPostData(const wchar_t *url, const BYTE *data, int dataLen, const wchar
 
 	const wchar_t *acceptTypes[] = {L"*/*", nullptr};
 
-	const DWORD tlsProtocols = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
 	const DWORD compressionFlags = WINHTTP_DECOMPRESSION_FLAG_ALL;
 
 	responseBuf.clear();
@@ -81,7 +80,6 @@ bool HTTPPostData(const wchar_t *url, const BYTE *data, int dataLen, const wchar
 		return false;
 	}
 
-	WinHttpSetOption(hSession, WINHTTP_OPTION_SECURE_PROTOCOLS, (LPVOID)&tlsProtocols, sizeof(tlsProtocols));
 	WinHttpSetOption(hSession, WINHTTP_OPTION_DECOMPRESSION, (LPVOID)&compressionFlags, sizeof(compressionFlags));
 
 	hConnect = WinHttpConnect(hSession, hostName, secure ? INTERNET_DEFAULT_HTTPS_PORT : INTERNET_DEFAULT_HTTP_PORT,

@@ -422,8 +422,6 @@ static int Decompress(ZSTD_DCtx *ctx, std::vector<std::byte> &buf, size_t size)
 
 bool DownloadWorkerThread()
 {
-	const DWORD tlsProtocols = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3;
-
 	const DWORD enableHTTP2Flag = WINHTTP_PROTOCOL_FLAG_HTTP2;
 
 	const DWORD compressionFlags = WINHTTP_DECOMPRESSION_FLAG_ALL;
@@ -435,8 +433,6 @@ bool DownloadWorkerThread()
 		Status(L"Update failed: Couldn't open obsproject.com");
 		return false;
 	}
-
-	WinHttpSetOption(hSession, WINHTTP_OPTION_SECURE_PROTOCOLS, (LPVOID)&tlsProtocols, sizeof(tlsProtocols));
 
 	WinHttpSetOption(hSession, WINHTTP_OPTION_ENABLE_HTTP_PROTOCOL, (LPVOID)&enableHTTP2Flag,
 			 sizeof(enableHTTP2Flag));
@@ -1213,8 +1209,6 @@ static bool UpdateVSRedists()
 	/* ------------------------------------------ *
 	 * Initialize session                         */
 
-	const DWORD tlsProtocols = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
-
 	const DWORD compressionFlags = WINHTTP_DECOMPRESSION_FLAG_ALL;
 
 	HttpHandle hSession = WinHttpOpen(L"OBS Studio Updater/3.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
@@ -1223,8 +1217,6 @@ static bool UpdateVSRedists()
 		Status(L"VC Redist Update failed: Couldn't create session");
 		return false;
 	}
-
-	WinHttpSetOption(hSession, WINHTTP_OPTION_SECURE_PROTOCOLS, (LPVOID)&tlsProtocols, sizeof(tlsProtocols));
 
 	WinHttpSetOption(hSession, WINHTTP_OPTION_DECOMPRESSION, (LPVOID)&compressionFlags, sizeof(compressionFlags));
 
