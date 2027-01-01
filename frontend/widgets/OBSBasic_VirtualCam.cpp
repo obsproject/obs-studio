@@ -158,6 +158,16 @@ void OBSBasic::UpdateVirtualCamConfig(const VCamConfig &config)
 
 void OBSBasic::RestartVirtualCam(const VCamConfig &config)
 {
+	if (isClosing() || !outputHandler) {
+		return;
+	}
+
+	// The camera may have stopped while the configuration dialog was open.
+	if (!VirtualCamActive()) {
+		UpdateVirtualCamConfig(config);
+		return;
+	}
+
 	restartingVCam = true;
 
 	StopVirtualCam();
@@ -171,9 +181,13 @@ void OBSBasic::RestartingVirtualCam()
 		return;
 	}
 
+	restartingVCam = false;
+	if (isClosing() || !outputHandler) {
+		return;
+	}
+
 	outputHandler->UpdateVirtualCamOutputSource();
 	StartVirtualCam();
-	restartingVCam = false;
 }
 
 bool OBSBasic::VirtualCamActive()

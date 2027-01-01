@@ -13,7 +13,7 @@ class OBSBasicVCamConfig : public QDialog {
 
 	bool vcamActive;
 	VCamOutputType activeType;
-	bool requireRestart;
+	bool requireRestart = false;
 
 public:
 	explicit OBSBasicVCamConfig(const VCamConfig &config, bool VCamActive, QWidget *parent = 0);
