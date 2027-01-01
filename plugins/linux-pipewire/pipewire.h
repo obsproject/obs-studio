@@ -47,8 +47,12 @@ struct pw_registry *obs_pipewire_get_registry(obs_pipewire *obs_pw);
 void obs_pipewire_roundtrip(obs_pipewire *obs_pw);
 void obs_pipewire_destroy(obs_pipewire *obs_pw);
 
-obs_pipewire_stream *obs_pipewire_connect_stream(obs_pipewire *obs_pw, obs_source_t *source, int pipewire_node,
+obs_pipewire_stream *obs_pipewire_connect_stream(obs_pipewire *obs_pw, obs_source_t *source, uint64_t pipewire_serial,
+						 uint32_t pipewire_node,
 						 const struct obs_pipewire_connect_stream_info *connect_info);
+obs_pipewire_stream *obs_pipewire_connect_stream_with_node(obs_pipewire *obs_pw, obs_source_t *source,
+							   uint32_t pipewire_node,
+							   const struct obs_pipewire_connect_stream_info *connect_info);
 
 void obs_pipewire_stream_show(obs_pipewire_stream *obs_pw_stream);
 void obs_pipewire_stream_hide(obs_pipewire_stream *obs_pw_stream);
