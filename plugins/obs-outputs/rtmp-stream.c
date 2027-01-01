@@ -263,7 +263,10 @@ static bool process_recv_data(struct rtmp_stream *stream, size_t size)
 	}
 
 	if (packet.m_body) {
-		/* do processing here */
+		/* RTMP User Control event 6 is Ping Request. */
+		if (packet.m_packetType == RTMP_PACKET_TYPE_CONTROL && RTMPPacket_IsReady(&packet) &&
+		    packet.m_nBodySize == 6 && AMF_DecodeInt16(packet.m_body) == 6)
+			RTMP_ClientPacket(rtmp, &packet);
 		RTMPPacket_Free(&packet);
 	}
 	return true;
@@ -391,7 +394,8 @@ static int handle_socket_read(struct rtmp_stream *stream)
 		ret = ioctl(stream->rtmp.m_sb.sb_socket, FIONREAD, &recv_size);
 #endif
 
-		if (ret >= 0 && recv_size > 0) {
+		/* FIONREAD can report an empty socket while librtmp still has unread data. */
+		if (stream->rtmp.m_sb.sb_size > 0 || (ret >= 0 && recv_size > 0)) {
 			if (!process_recv_data(stream, (size_t)recv_size))
 				return -1;
 		}
