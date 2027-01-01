@@ -1039,7 +1039,7 @@ struct gs_device {
 
 	void RebuildDevice();
 
-	bool HasBadNV12Output();
+	bool checkNV12Output();
 
 	gs_monitor_color_info GetMonitorColorInfo(HMONITOR hMonitor);
 
